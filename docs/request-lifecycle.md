@@ -32,6 +32,17 @@ creates one `UPDATED` event; a no-op does not create misleading history.
 
 Triage is intake-only and changes `NEW` to `TRIAGED`.
 
+Stage 08 adds coordinator-only assignment actions:
+
+```json
+{ "action": "ASSIGN", "technicianId": "<active-technician-id>", "version": 2 }
+```
+
+`ASSIGN` changes `TRIAGED` to `ASSIGNED`; `REASSIGN` keeps the request
+`ASSIGNED` while replacing the technician. `GET /requests/technicians` returns
+only active users with the `TECHNICIAN` role and never returns password hashes
+or session data. Eligibility is checked again inside the assignment transaction.
+
 ## Concurrency and transactions
 
 Every mutation reads the expected version and then performs a conditional

@@ -33,6 +33,13 @@ export class RequestsController {
   list(@Query() query: ListRequestsDto, @CurrentUser() actor: AuthRequestUser) {
     return this.requests.list(query, actor);
   }
+  @Get('technicians')
+  @Roles(UserRole.COORDINATOR)
+  @ApiOperation({ summary: 'List active technicians eligible for assignment' })
+  technicians() {
+    return this.requests.eligibleTechnicians();
+  }
+
   @Get(':id')
   @Roles(UserRole.INTAKE, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Get an authorized service request and history' })
@@ -52,7 +59,7 @@ export class RequestsController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.INTAKE)
+  @Roles(UserRole.INTAKE, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Apply an authorized request lifecycle action' })
   status(
     @Param('id') id: string,
