@@ -1,16 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { applyRequestAction, getRequest } from '@/lib/api';
+import { applyRequestAction, assignRequest, getEligibleTechnicians, getRequest } from '@/lib/api';
+import { useState } from 'react';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
 export function RequestDetailsPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const client = useQueryClient();
+  const [technicianId, setTechnicianId] = useState('');
   const request = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
   const triage = useMutation({
     mutationFn: () =>
       applyRequestAction(id, { action: 'TRIAGE', version: request.data?.version ?? 0 }),
+    onSuccess: (data) => {
+      client.setQueryData(['request', id], data);
+      void client.invalidateQueries({ queryKey: ['requests'] });
+    },
+  });
+  const technicians = useQuery({
+    queryKey: ['eligible-technicians'],
+    queryFn: getEligibleTechnicians,
+    enabled:
+      user?.role === 'COORDINATOR' &&
+      (request.data?.status === 'TRIAGED' || request.data?.status === 'ASSIGNED'),
+  });
+  const assignment = useMutation({
+    mutationFn: () =>
+      assignRequest(id, {
+        action: request.data?.status === 'TRIAGED' ? 'ASSIGN' : 'REASSIGN',
+        technicianId,
+        version: request.data?.version ?? 0,
+      }),
     onSuccess: (data) => {
       client.setQueryData(['request', id], data);
       void client.invalidateQueries({ queryKey: ['requests'] });
@@ -66,6 +87,55 @@ export function RequestDetailsPage() {
             {triage.error.message}. Refresh and try again.
           </p>
         )}
+        {user?.role === 'COORDINATOR' &&
+          (item.status === 'TRIAGED' || item.status === 'ASSIGNED') && (
+            <div className="mt-4 rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+              <h2 className="font-semibold text-indigo-950">
+                {item.status === 'TRIAGED' ? 'Assign technician' : 'Reassign technician'}
+              </h2>
+              <p className="mt-1 text-sm text-indigo-800">
+                Select an active technician for {item.reference}.
+              </p>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                <select
+                  aria-label="Eligible technician"
+                  className="rounded-md border border-indigo-200 bg-white p-2 text-sm"
+                  value={technicianId}
+                  onChange={(event) => setTechnicianId(event.target.value)}
+                >
+                  <option value="">Select technician</option>
+                  {technicians.data?.map((technician) => (
+                    <option key={technician.id} value={technician.id}>
+                      {technician.fullName}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  disabled={!technicianId || assignment.isPending || technicians.isPending}
+                  onClick={() => assignment.mutate()}
+                >
+                  {assignment.isPending
+                    ? 'Saving…'
+                    : item.status === 'TRIAGED'
+                      ? 'Assign'
+                      : 'Reassign'}
+                </Button>
+              </div>
+              {technicians.isError && (
+                <p className="mt-2 text-sm text-red-700">
+                  Eligible technicians could not be loaded.
+                </p>
+              )}
+              {technicians.isSuccess && technicians.data.length === 0 && (
+                <p className="mt-2 text-sm text-amber-800">No active technicians are available.</p>
+              )}
+              {assignment.isError && (
+                <p className="mt-2 text-sm text-red-700">
+                  {assignment.error.message}. Refresh and try again.
+                </p>
+              )}
+            </div>
+          )}
       </div>
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <dl className="grid gap-5 text-sm sm:grid-cols-2">

@@ -207,12 +207,81 @@ export class RequestsService {
   }
 
   async status(id: string, dto: RequestStatusDto, actor: AuthRequestUser) {
-    if (dto.action !== RequestAction.TRIAGE) {
+    if (dto.action === RequestAction.TRIAGE) return this.triage(id, dto, actor);
+    if (dto.action !== RequestAction.ASSIGN && dto.action !== RequestAction.REASSIGN) {
       throw new ConflictException({
         code: 'REQUEST_ACTION_UNSUPPORTED',
         message: 'Unsupported request action.',
       });
     }
+    if (actor.role !== 'COORDINATOR')
+      throw new ForbiddenException('Only coordinators can assign requests');
+    if (!dto.technicianId) throw new ConflictException('A technician is required');
+    await this.prisma.$transaction(async (transaction) => {
+      const current = await transaction.serviceRequest.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Request not found');
+      const expectedStatus =
+        dto.action === RequestAction.ASSIGN ? RequestStatus.TRIAGED : RequestStatus.ASSIGNED;
+      if (current.status !== expectedStatus) {
+        throw new ConflictException({
+          code: 'REQUEST_TRANSITION_INVALID',
+          message: `Only ${expectedStatus.toLowerCase()} requests can be ${dto.action.toLowerCase()}.`,
+        });
+      }
+      if (current.version !== dto.version) throw this.versionConflict();
+      if (
+        dto.action === RequestAction.REASSIGN &&
+        current.assignedTechnicianId === dto.technicianId
+      ) {
+        throw new ConflictException({
+          code: 'TECHNICIAN_ALREADY_ASSIGNED',
+          message: 'The request is already assigned to this technician.',
+        });
+      }
+      const technician = await transaction.user.findFirst({
+        where: { id: dto.technicianId, role: 'TECHNICIAN', isActive: true },
+        select: { id: true, fullName: true, email: true },
+      });
+      if (!technician)
+        throw new ConflictException({
+          code: 'TECHNICIAN_NOT_ELIGIBLE',
+          message: 'The selected technician is not active and eligible.',
+        });
+      const updated = await transaction.serviceRequest.updateMany({
+        where: { id, version: dto.version, status: expectedStatus },
+        data: {
+          status: RequestStatus.ASSIGNED,
+          assignedTechnicianId: dto.technicianId,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count !== 1) throw this.versionConflict();
+      await transaction.requestEvent.create({
+        data: {
+          requestId: id,
+          actorId: actor.id,
+          type: dto.action === RequestAction.ASSIGN ? 'ASSIGNED' : 'REASSIGNED',
+          previousStatus: current.status,
+          newStatus: RequestStatus.ASSIGNED,
+          changes:
+            dto.action === RequestAction.ASSIGN
+              ? { technicianId: technician.id, technicianName: technician.fullName }
+              : {
+                  previousTechnicianId: current.assignedTechnicianId,
+                  newTechnicianId: technician.id,
+                  newTechnicianName: technician.fullName,
+                  coordinatorId: actor.id,
+                },
+          occurredAt: this.sla.now(),
+        },
+      });
+    });
+    return this.findOne(id, actor);
+  }
+
+  private async triage(id: string, dto: RequestStatusDto, actor: AuthRequestUser) {
+    if (actor.role !== 'INTAKE')
+      throw new ForbiddenException('Only intake staff can triage requests');
     await this.prisma.$transaction(async (transaction) => {
       const current = await transaction.serviceRequest.findUnique({ where: { id } });
       if (!current) throw new NotFoundException('Request not found');
@@ -240,6 +309,14 @@ export class RequestsService {
       });
     });
     return this.findOne(id, actor);
+  }
+
+  eligibleTechnicians() {
+    return this.prisma.user.findMany({
+      where: { role: 'TECHNICIAN', isActive: true },
+      select: { id: true, fullName: true, email: true },
+      orderBy: { fullName: 'asc' },
+    });
   }
 
   private versionConflict() {

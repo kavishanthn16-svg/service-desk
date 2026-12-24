@@ -1,7 +1,9 @@
-import { IsEnum, IsInt, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsUUID, Min } from 'class-validator';
 
 export enum RequestAction {
   TRIAGE = 'TRIAGE',
+  ASSIGN = 'ASSIGN',
+  REASSIGN = 'REASSIGN',
 }
 
 export class RequestStatusDto {
@@ -11,4 +13,8 @@ export class RequestStatusDto {
   @IsInt()
   @Min(1)
   version!: number;
+
+  @IsOptional()
+  @IsUUID()
+  technicianId?: string;
 }

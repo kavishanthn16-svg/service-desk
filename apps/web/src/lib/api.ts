@@ -199,3 +199,13 @@ export function updateRequest(id: string, input: RequestUpdateInput) {
 export function applyRequestAction(id: string, input: { action: 'TRIAGE'; version: number }) {
   return csrfMutation<ServiceRequest>(`/requests/${id}/status`, input, 'PATCH');
 }
+export type Technician = { id: string; fullName: string; email: string };
+export function getEligibleTechnicians() {
+  return request<Technician[]>('/requests/technicians');
+}
+export function assignRequest(
+  id: string,
+  input: { action: 'ASSIGN' | 'REASSIGN'; technicianId: string; version: number },
+) {
+  return csrfMutation<ServiceRequest>(`/requests/${id}/status`, input, 'PATCH');
+}

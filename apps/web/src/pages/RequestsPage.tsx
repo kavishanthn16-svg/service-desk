@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getRequests } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/auth/AuthProvider';
 export function RequestsPage() {
+  const { user } = useAuth();
   const requests = useQuery({ queryKey: ['requests'], queryFn: getRequests });
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -11,7 +13,9 @@ export function RequestsPage() {
           <p className="text-sm font-medium text-blue-600">Operations</p>
           <h1 className="text-3xl font-semibold tracking-tight">Service requests</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Review authorized intake records and their SLA state.
+            {user?.role === 'TECHNICIAN'
+              ? 'My assigned work and SLA state.'
+              : 'Review authorized intake records and their SLA state.'}
           </p>
         </div>
         <Button
