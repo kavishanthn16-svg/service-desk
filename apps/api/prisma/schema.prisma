@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  INTAKE
+  COORDINATOR
+  TECHNICIAN
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ContactType {
+  PRIMARY
+  LOCATION
+}
+
+enum RequestStatus {
+  NEW
+  TRIAGED
+  ASSIGNED
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  URGENT
+  NORMAL
+  LOW
+}
+
+enum RequestEventType {
+  CREATED
+  UPDATED
+  TRIAGED
+  ASSIGNED
+  REASSIGNED
+  PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model User {
+  id              String         @id @default(uuid()) @db.Uuid
+  fullName        String         @db.VarChar(160)
+  email           String         @unique @db.VarChar(320)
+  passwordHash    String         @db.VarChar(255)
+  role            UserRole
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
+  createdRequests ServiceRequest[] @relation("CreatedRequests")
+  assignedRequests ServiceRequest[] @relation("AssignedRequests")
+  events          RequestEvent[] @relation("ActorEvents")
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Customer {
+  id              String            @id @default(uuid()) @db.Uuid
+  reference       String            @unique @default(dbgenerated("('CU-'::text || lpad((nextval('customer_reference_seq'::regclass))::text, 6, '0'::text))")) @db.VarChar(32)
+  name            String            @db.VarChar(200)
+  status          CustomerStatus    @default(ACTIVE)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
+  contacts        Contact[]
+  locations       ServiceLocation[]
+  requests        ServiceRequest[]
+
+  @@index([name])
+  @@map("customers")
+}
+
+model Contact {
+  id              String            @id @default(uuid()) @db.Uuid
+  customerId      String            @db.Uuid
+  name            String            @db.VarChar(160)
+  emailNormalized String            @db.VarChar(320)
+  phoneNormalized String            @db.VarChar(32)
+  type            ContactType
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
+  customer        Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  locations       ServiceLocation[] @relation("LocationContact")
+
+  @@unique([customerId, id])
+  @@index([emailNormalized])
+  @@index([phoneNormalized])
+  @@index([customerId, type])
+  @@map("contacts")
+}
+
+model ServiceLocation {
+  id          String            @id @default(uuid()) @db.Uuid
+  customerId  String            @db.Uuid
+  contactId   String            @db.Uuid
+  label       String            @db.VarChar(120)
+  address     String            @db.Text
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+  customer    Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  contact     Contact           @relation("LocationContact", fields: [customerId, contactId], references: [customerId, id], onDelete: Restrict)
+  requests    ServiceRequest[]
+
+  @@unique([customerId, id])
+  @@index([customerId])
+  @@map("service_locations")
+}
+
+model ServiceRequest {
+  id                    String            @id @default(uuid()) @db.Uuid
+  reference             String            @unique @default(dbgenerated("('SR-'::text || lpad((nextval('request_reference_seq'::regclass))::text, 6, '0'::text))")) @db.VarChar(32)
+  clientRequestId       String            @unique @db.Uuid
+  payloadFingerprint    String            @db.Char(64)
+  customerId            String            @db.Uuid
+  locationId            String            @db.Uuid
+  createdById           String            @db.Uuid
+  assignedTechnicianId  String?           @db.Uuid
+  category              String            @db.VarChar(120)
+  title                 String            @db.VarChar(200)
+  description           String            @db.Text
+  priority              Priority
+  status                RequestStatus     @default(NEW)
+  createdAt             DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(6)
+  dueAt                 DateTime          @db.Timestamptz(6)
+  resolvedAt            DateTime?         @db.Timestamptz(6)
+  resolutionNotes       String?           @db.Text
+  closedAt              DateTime?         @db.Timestamptz(6)
+  version               Int               @default(1)
+  customer              Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  location              ServiceLocation   @relation(fields: [customerId, locationId], references: [customerId, id], onDelete: Restrict)
+  createdBy             User              @relation("CreatedRequests", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTechnician    User?             @relation("AssignedRequests", fields: [assignedTechnicianId], references: [id], onDelete: Restrict)
+  events                RequestEvent[]
+
+  @@index([customerId, createdAt])
+  @@index([assignedTechnicianId, status])
+  @@index([status, dueAt])
+  @@index([priority, status, dueAt])
+  @@map("service_requests")
+}
+
+model RequestEvent {
+  id              String           @id @default(uuid()) @db.Uuid
+  sequence        BigInt           @unique @default(autoincrement())
+  requestId       String           @db.Uuid
+  actorId         String           @db.Uuid
+  type            RequestEventType
+  previousStatus  RequestStatus?
+  newStatus       RequestStatus?
+  note            String?          @db.Text
+  changes         Json?
+  occurredAt      DateTime         @default(now()) @db.Timestamptz(6)
+  request         ServiceRequest  @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  actor           User             @relation("ActorEvents", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([requestId, occurredAt, sequence])
+  @@map("request_events")
+}
