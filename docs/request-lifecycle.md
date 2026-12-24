@@ -43,6 +43,16 @@ Stage 08 adds coordinator-only assignment actions:
 only active users with the `TECHNICIAN` role and never returns password hashes
 or session data. Eligibility is checked again inside the assignment transaction.
 
+Stage 09 adds `PROGRESS`, `RESOLVE`, and `CLOSE`:
+
+- The current active assignee may submit a trimmed nonblank `note` with `PROGRESS`; the request stays `ASSIGNED` and receives one event.
+- The current active assignee may submit trimmed nonblank `resolutionNotes` with `RESOLVE`; the server sets `resolvedAt`, changes the request to `RESOLVED`, and preserves the original SLA deadline.
+- A `COORDINATOR` may submit `CLOSE` only for a persisted `RESOLVED` request with nonblank resolution notes and a resolution timestamp. The server sets `closedAt` and never accepts client timestamps or closure notes.
+
+Progress, resolution, and closure each require the current `version`. The
+request update and its event are committed in one transaction, and stale or
+unauthorized operations leave the request and history unchanged.
+
 ## Concurrency and transactions
 
 Every mutation reads the expected version and then performs a conditional

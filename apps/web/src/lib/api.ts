@@ -154,6 +154,11 @@ export type ServiceRequest = {
   createdAt: string;
   dueAt: string;
   version: number;
+  assignedTechnicianId?: string;
+  assignedTechnician?: { id: string; fullName: string; email: string } | null;
+  resolvedAt?: string | null;
+  resolutionNotes?: string | null;
+  closedAt?: string | null;
   customer?: { name: string; reference: string };
   location?: { label: string };
   slaState?: string;
@@ -196,7 +201,13 @@ export type RequestUpdateInput = {
 export function updateRequest(id: string, input: RequestUpdateInput) {
   return csrfMutation<ServiceRequest>(`/requests/${id}`, input, 'PATCH');
 }
-export function applyRequestAction(id: string, input: { action: 'TRIAGE'; version: number }) {
+export type RequestActionInput = {
+  action: 'TRIAGE' | 'PROGRESS' | 'RESOLVE' | 'CLOSE';
+  version: number;
+  note?: string;
+  resolutionNotes?: string;
+};
+export function applyRequestAction(id: string, input: RequestActionInput) {
   return csrfMutation<ServiceRequest>(`/requests/${id}/status`, input, 'PATCH');
 }
 export type Technician = { id: string; fullName: string; email: string };

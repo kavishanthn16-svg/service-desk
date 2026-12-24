@@ -1,9 +1,12 @@
-import { IsEnum, IsInt, IsOptional, IsUUID, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
 
 export enum RequestAction {
   TRIAGE = 'TRIAGE',
   ASSIGN = 'ASSIGN',
   REASSIGN = 'REASSIGN',
+  PROGRESS = 'PROGRESS',
+  RESOLVE = 'RESOLVE',
+  CLOSE = 'CLOSE',
 }
 
 export class RequestStatusDto {
@@ -17,4 +20,14 @@ export class RequestStatusDto {
   @IsOptional()
   @IsUUID()
   technicianId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  note?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  resolutionNotes?: string;
 }

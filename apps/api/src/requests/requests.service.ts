@@ -36,6 +36,9 @@ type RequestSummary = {
   createdAt: Date;
   dueAt: Date;
   version: number;
+  resolvedAt?: Date | null;
+  resolutionNotes?: string | null;
+  closedAt?: Date | null;
 };
 
 @Injectable()
@@ -208,6 +211,12 @@ export class RequestsService {
 
   async status(id: string, dto: RequestStatusDto, actor: AuthRequestUser) {
     if (dto.action === RequestAction.TRIAGE) return this.triage(id, dto, actor);
+    if (
+      dto.action === RequestAction.PROGRESS ||
+      dto.action === RequestAction.RESOLVE ||
+      dto.action === RequestAction.CLOSE
+    )
+      return this.resolveWorkAction(id, dto, actor);
     if (dto.action !== RequestAction.ASSIGN && dto.action !== RequestAction.REASSIGN) {
       throw new ConflictException({
         code: 'REQUEST_ACTION_UNSUPPORTED',
@@ -273,6 +282,105 @@ export class RequestsService {
                   coordinatorId: actor.id,
                 },
           occurredAt: this.sla.now(),
+        },
+      });
+    });
+    return this.findOne(id, actor);
+  }
+
+  private async resolveWorkAction(id: string, dto: RequestStatusDto, actor: AuthRequestUser) {
+    const allowedFields: Record<RequestAction, string[]> = {
+      [RequestAction.TRIAGE]: [],
+      [RequestAction.ASSIGN]: ['technicianId'],
+      [RequestAction.REASSIGN]: ['technicianId'],
+      [RequestAction.PROGRESS]: ['note'],
+      [RequestAction.RESOLVE]: ['resolutionNotes'],
+      [RequestAction.CLOSE]: [],
+    };
+    const unexpected = Object.entries(dto)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key)
+      .filter(
+        (key) => key !== 'action' && key !== 'version' && !allowedFields[dto.action].includes(key),
+      );
+    if (unexpected.length)
+      throw new ConflictException('Unsupported properties for this request action');
+    const note = dto.note?.trim();
+    const resolutionNotes = dto.resolutionNotes?.trim();
+    if (dto.action === RequestAction.PROGRESS && !note)
+      throw new ConflictException('A nonblank progress note is required');
+    if (dto.action === RequestAction.RESOLVE && !resolutionNotes)
+      throw new ConflictException('Resolution notes are required');
+    if (dto.action === RequestAction.PROGRESS || dto.action === RequestAction.RESOLVE) {
+      if (actor.role !== 'TECHNICIAN')
+        throw new ForbiddenException('Only technicians can update or resolve assigned work');
+    } else if (actor.role !== 'COORDINATOR') {
+      throw new ForbiddenException('Only coordinators can close resolved requests');
+    }
+    await this.prisma.$transaction(async (transaction) => {
+      const current = await transaction.serviceRequest.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Request not found');
+      if (current.version !== dto.version) throw this.versionConflict();
+      if (dto.action === RequestAction.CLOSE) {
+        if (current.status !== RequestStatus.RESOLVED)
+          throw new ConflictException({
+            code: 'REQUEST_TRANSITION_INVALID',
+            message: 'Only resolved requests can be closed.',
+          });
+        if (!current.resolutionNotes?.trim() || !current.resolvedAt)
+          throw new ConflictException({
+            code: 'RESOLUTION_DATA_REQUIRED',
+            message: 'A resolved request must contain notes and a resolution timestamp.',
+          });
+        const closedAt = this.sla.now();
+        const updated = await transaction.serviceRequest.updateMany({
+          where: { id, version: dto.version, status: RequestStatus.RESOLVED },
+          data: { status: RequestStatus.CLOSED, closedAt, version: { increment: 1 } },
+        });
+        if (updated.count !== 1) throw this.versionConflict();
+        await transaction.requestEvent.create({
+          data: {
+            requestId: id,
+            actorId: actor.id,
+            type: 'CLOSED',
+            previousStatus: RequestStatus.RESOLVED,
+            newStatus: RequestStatus.CLOSED,
+            occurredAt: closedAt,
+          },
+        });
+        return;
+      }
+      if (current.status !== RequestStatus.ASSIGNED || current.assignedTechnicianId !== actor.id)
+        throw new ForbiddenException('Request is not assigned to this technician');
+      const resolvedAt = dto.action === RequestAction.RESOLVE ? this.sla.now() : undefined;
+      const updated = await transaction.serviceRequest.updateMany({
+        where: {
+          id,
+          version: dto.version,
+          status: RequestStatus.ASSIGNED,
+          assignedTechnicianId: actor.id,
+        },
+        data:
+          dto.action === RequestAction.PROGRESS
+            ? { version: { increment: 1 } }
+            : {
+                status: RequestStatus.RESOLVED,
+                resolutionNotes,
+                resolvedAt,
+                version: { increment: 1 },
+              },
+      });
+      if (updated.count !== 1) throw this.versionConflict();
+      await transaction.requestEvent.create({
+        data: {
+          requestId: id,
+          actorId: actor.id,
+          type: dto.action === RequestAction.PROGRESS ? 'PROGRESS' : 'RESOLVED',
+          previousStatus: RequestStatus.ASSIGNED,
+          newStatus:
+            dto.action === RequestAction.PROGRESS ? RequestStatus.ASSIGNED : RequestStatus.RESOLVED,
+          note: dto.action === RequestAction.PROGRESS ? note : resolutionNotes,
+          occurredAt: resolvedAt ?? this.sla.now(),
         },
       });
     });
@@ -369,6 +477,9 @@ export class RequestsService {
       createdAt: request.createdAt.toISOString(),
       dueAt: request.dueAt.toISOString(),
       version: request.version,
+      ...('resolvedAt' in request ? { resolvedAt: request.resolvedAt?.toISOString() ?? null } : {}),
+      ...('resolutionNotes' in request ? { resolutionNotes: request.resolutionNotes ?? null } : {}),
+      ...('closedAt' in request ? { closedAt: request.closedAt?.toISOString() ?? null } : {}),
       ...('assignedTechnicianId' in request
         ? { assignedTechnicianId: request.assignedTechnicianId }
         : {}),
