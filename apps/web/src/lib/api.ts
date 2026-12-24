@@ -126,3 +126,7 @@ export function updateCustomer(id: string, input: Partial<CustomerInput>) {
 export function setCustomerStatus(id: string, status: CustomerStatus) {
   return csrfMutation<Customer>(`/customers/${id}/status`, { status }, 'PATCH');
 }
+
+export type LocationInput = { label: string; address: string; contactName: string; contactEmail: string; contactPhone: string };
+export function getLocations(customerId: string) { return request<NonNullable<Customer['locations']>>(`/customers/${customerId}/locations`); }
+export function createLocation(customerId: string, input: LocationInput) { return csrfMutation(`/customers/${customerId}/locations`, input); }
