@@ -1,5 +1,7 @@
 import { Activity, ClipboardList, LayoutDashboard, Menu, Settings, Users, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Outlet } from 'react-router-dom';
+import { useAuth } from '@/auth/AuthProvider';
 
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard, current: true },
@@ -7,8 +9,9 @@ const navigation = [
   { label: 'Service requests', icon: ClipboardList, current: false },
 ];
 
-type AppShellProps = { children: ReactNode };
+type AppShellProps = { children?: ReactNode };
 export function AppShell({ children }: AppShellProps) {
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -30,9 +33,17 @@ export function AppShell({ children }: AppShellProps) {
         </div>
         <div className="flex items-center gap-3 text-sm text-slate-500">
           <span className="hidden sm:block">Internal operations</span>
-          <span className="h-8 w-8 rounded-full bg-slate-200 text-center leading-8 font-medium text-slate-700">
-            SD
-          </span>
+          <div className="hidden text-right sm:block">
+            <p className="font-medium text-slate-700">{user?.fullName}</p>
+            <p className="text-xs uppercase tracking-wide text-slate-400">{user?.role}</p>
+          </div>
+          <button
+            onClick={() => void logout()}
+            className="h-8 w-8 rounded-full bg-slate-200 text-center font-medium text-slate-700"
+            aria-label="Sign out"
+          >
+            {user?.fullName.slice(0, 2).toUpperCase()}
+          </button>
         </div>
       </header>
       <div className="flex">
@@ -81,7 +92,7 @@ export function AppShell({ children }: AppShellProps) {
             </a>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 p-5 sm:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-5 sm:p-8">{children ?? <Outlet />}</main>
       </div>
     </div>
   );

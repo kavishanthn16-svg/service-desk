@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 
@@ -10,6 +11,7 @@ export async function createApp() {
   const app = await NestFactory.create(AppModule, { abortOnError: false });
   const config = app.get(ConfigService);
   app.use(helmet());
+  app.use(cookieParser());
   app.enableCors({
     origin: config.get<string>('FRONTEND_URL', 'http://localhost:5173'),
     credentials: true,

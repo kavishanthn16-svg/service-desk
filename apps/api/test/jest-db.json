@@ -4,5 +4,6 @@
   "testRegex": "database.integration-spec.ts$",
   "transform": { "^.+\\.(t|j)s$": "ts-jest" },
   "testEnvironment": "node",
-  "testTimeout": 30000
+  "testTimeout": 30000,
+  "setupFiles": ["<rootDir>/test/load-root-env.cjs"]
 }
