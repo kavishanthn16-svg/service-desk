@@ -9,6 +9,7 @@ export function RequestDetailsPage() {
   const { user } = useAuth();
   const client = useQueryClient();
   const [technicianId, setTechnicianId] = useState('');
+  const [workNote, setWorkNote] = useState('');
   const request = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
   const triage = useMutation({
     mutationFn: () =>
@@ -34,6 +35,14 @@ export function RequestDetailsPage() {
       }),
     onSuccess: (data) => {
       client.setQueryData(['request', id], data);
+      void client.invalidateQueries({ queryKey: ['requests'] });
+    },
+  });
+  const workMutation = useMutation({
+    mutationFn: (input: Parameters<typeof applyRequestAction>[1]) => applyRequestAction(id, input),
+    onSuccess: (data) => {
+      client.setQueryData(['request', id], data);
+      setWorkNote('');
       void client.invalidateQueries({ queryKey: ['requests'] });
     },
   });
@@ -136,6 +145,71 @@ export function RequestDetailsPage() {
               )}
             </div>
           )}
+        {user?.role === 'TECHNICIAN' &&
+          item.status === 'ASSIGNED' &&
+          item.assignedTechnicianId === user.id && (
+            <div className="mt-4 rounded-lg border border-amber-100 bg-amber-50 p-4">
+              <h2 className="font-semibold text-amber-950">Technician work</h2>
+              <p className="mt-1 text-sm text-amber-800">
+                Assigned to {item.assignedTechnician?.fullName ?? 'you'}.
+              </p>
+              <textarea
+                aria-label="Progress or resolution notes"
+                className="mt-3 min-h-24 w-full rounded-md border border-amber-200 bg-white p-2 text-sm"
+                placeholder="Enter progress or resolution notes"
+                value={workNote}
+                onChange={(event) => setWorkNote(event.target.value)}
+              />
+              <div className="mt-3 flex flex-wrap gap-3">
+                <Button
+                  disabled={!workNote.trim() || workMutation.isPending}
+                  onClick={() =>
+                    workMutation.mutate({
+                      action: 'PROGRESS',
+                      version: item.version,
+                      note: workNote,
+                    })
+                  }
+                >
+                  Add progress
+                </Button>
+                <Button
+                  disabled={!workNote.trim() || workMutation.isPending}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() =>
+                    workMutation.mutate({
+                      action: 'RESOLVE',
+                      version: item.version,
+                      resolutionNotes: workNote,
+                    })
+                  }
+                >
+                  Resolve request
+                </Button>
+              </div>
+              {workMutation.isError && (
+                <p className="mt-2 text-sm text-red-700">
+                  {workMutation.error.message}. Refresh and try again.
+                </p>
+              )}
+            </div>
+          )}
+        {user?.role === 'COORDINATOR' && item.status === 'RESOLVED' && (
+          <div className="mt-4 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+            <h2 className="font-semibold text-emerald-950">Resolution ready for closure</h2>
+            <p className="mt-1 text-sm text-emerald-800">{item.resolutionNotes}</p>
+            <Button
+              className="mt-3 bg-slate-700 hover:bg-slate-800"
+              disabled={workMutation.isPending}
+              onClick={() => {
+                if (window.confirm(`Close ${item.reference}?`))
+                  workMutation.mutate({ action: 'CLOSE', version: item.version });
+              }}
+            >
+              Close request
+            </Button>
+          </div>
+        )}
       </div>
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <dl className="grid gap-5 text-sm sm:grid-cols-2">
