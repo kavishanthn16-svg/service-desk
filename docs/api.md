@@ -17,6 +17,7 @@ Request intake, idempotency and SLA behavior are documented in [request-intake.m
 - `PATCH /requests/:id/status` with `PROGRESS` or `RESOLVE` — current active technician work updates and resolution.
 - `PATCH /requests/:id/status` with `CLOSE` — coordinator-only closure of a valid resolved request.
 - `GET /requests/:id/events` — chronological request events using the same authorization as request details.
+- `GET /requests` — authorized server-side queue with search, filters, pagination, SLA state and filtered counts. See [service-queue.md](service-queue.md).
 
 Both endpoints require the authenticated HTTP-only session and CSRF token.
 Stale versions return `409 REQUEST_VERSION_CONFLICT`.
