@@ -1,9 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { getRequest } from '@/lib/api';
+import { applyRequestAction, getRequest } from '@/lib/api';
+import { useAuth } from '@/auth/AuthProvider';
+import { Button } from '@/components/ui/button';
 export function RequestDetailsPage() {
   const { id = '' } = useParams();
+  const { user } = useAuth();
+  const client = useQueryClient();
   const request = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
+  const triage = useMutation({
+    mutationFn: () =>
+      applyRequestAction(id, { action: 'TRIAGE', version: request.data?.version ?? 0 }),
+    onSuccess: (data) => {
+      client.setQueryData(['request', id], data);
+      void client.invalidateQueries({ queryKey: ['requests'] });
+    },
+  });
   if (request.isPending) return <div>Loading request…</div>;
   if (request.isError)
     return (
@@ -29,6 +41,31 @@ export function RequestDetailsPage() {
             SLA: {item.slaState}
           </span>
         </div>
+        {user?.role === 'INTAKE' && (item.status === 'NEW' || item.status === 'TRIAGED') && (
+          <div className="mt-4 flex gap-3">
+            <Link
+              className="rounded-md bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              to={`/requests/${id}/edit`}
+            >
+              Edit request
+            </Link>
+            {item.status === 'NEW' && (
+              <Button
+                disabled={triage.isPending}
+                onClick={() => {
+                  if (window.confirm(`Triage ${item.reference}?`)) triage.mutate();
+                }}
+              >
+                {triage.isPending ? 'Triaging…' : 'Triage request'}
+              </Button>
+            )}
+          </div>
+        )}
+        {triage.isError && (
+          <p className="mt-3 text-sm text-red-700">
+            {triage.error.message}. Refresh and try again.
+          </p>
+        )}
       </div>
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <dl className="grid gap-5 text-sm sm:grid-cols-2">

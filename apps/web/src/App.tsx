@@ -11,6 +11,7 @@ import { CustomerDetailsPage } from '@/pages/CustomerDetailsPage';
 import { RequestsPage } from '@/pages/RequestsPage';
 import { RequestFormPage } from '@/pages/RequestFormPage';
 import { RequestDetailsPage } from '@/pages/RequestDetailsPage';
+import { RequestEditPage } from '@/pages/RequestEditPage';
 
 export function App() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
@@ -28,6 +29,7 @@ export function App() {
                 <Route path="/requests" element={<RequestsPage />} />
                 <Route path="/requests/new" element={<RequestFormPage />} />
                 <Route path="/requests/:id" element={<RequestDetailsPage />} />
+                <Route path="/requests/:id/edit" element={<RequestEditPage />} />
                 <Route path="*" element={<OverviewPage />} />
               </Route>
             </Route>

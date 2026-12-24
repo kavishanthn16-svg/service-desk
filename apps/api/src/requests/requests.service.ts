@@ -10,6 +10,8 @@ import { PrismaService } from '../database/prisma.service';
 import { AuthRequestUser } from '../auth/auth.types';
 import { CreateRequestDto } from './dto/create-request.dto';
 import { ListRequestsDto } from './dto/list-requests.dto';
+import { RequestAction, RequestStatusDto } from './dto/request-status.dto';
+import { UpdateRequestDto } from './dto/update-request.dto';
 import { SlaService } from './sla.service';
 
 function normalizedPayload(dto: CreateRequestDto) {
@@ -33,6 +35,7 @@ type RequestSummary = {
   priority: Priority;
   createdAt: Date;
   dueAt: Date;
+  version: number;
 };
 
 @Injectable()
@@ -139,6 +142,113 @@ export class RequestsService {
     };
   }
 
+  async update(id: string, dto: UpdateRequestDto, actor: AuthRequestUser) {
+    const values = {
+      ...(dto.category === undefined ? {} : { category: dto.category.trim() }),
+      ...(dto.title === undefined ? {} : { title: dto.title.trim() }),
+      ...(dto.description === undefined ? {} : { description: dto.description.trim() }),
+      ...(dto.priority === undefined ? {} : { priority: dto.priority }),
+    };
+    if (!Object.keys(values).length || Object.values(values).some((value) => value === '')) {
+      throw new ConflictException({
+        code: 'REQUEST_UPDATE_EMPTY',
+        message: 'At least one nonblank request field is required.',
+      });
+    }
+
+    await this.prisma.$transaction(async (transaction) => {
+      const current = await transaction.serviceRequest.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Request not found');
+      if (current.status !== RequestStatus.NEW && current.status !== RequestStatus.TRIAGED) {
+        throw new ConflictException({
+          code: 'REQUEST_NOT_EDITABLE',
+          message: 'Only new or triaged requests can be corrected.',
+        });
+      }
+      if (current.version !== dto.version) throw this.versionConflict();
+
+      const nextDueAt =
+        values.priority && values.priority !== current.priority
+          ? this.sla.dueAt(current.createdAt, values.priority)
+          : current.dueAt;
+      const changes = Object.fromEntries(
+        Object.entries(values)
+          .filter(([field, value]) => value !== current[field as keyof typeof current])
+          .map(([field, value]) => [
+            field,
+            { from: current[field as keyof typeof current], to: value },
+          ]),
+      );
+      if (!Object.keys(changes).length) return;
+
+      const updated = await transaction.serviceRequest.updateMany({
+        where: { id, version: dto.version, status: current.status },
+        data: { ...values, dueAt: nextDueAt, version: { increment: 1 } },
+      });
+      if (updated.count !== 1) throw this.versionConflict();
+      await transaction.requestEvent.create({
+        data: {
+          requestId: id,
+          actorId: actor.id,
+          type: 'UPDATED',
+          previousStatus: current.status,
+          newStatus: current.status,
+          changes: {
+            ...changes,
+            ...(nextDueAt.getTime() !== current.dueAt.getTime()
+              ? { dueAt: { from: current.dueAt, to: nextDueAt } }
+              : {}),
+          },
+          occurredAt: this.sla.now(),
+        },
+      });
+    });
+    return this.findOne(id, actor);
+  }
+
+  async status(id: string, dto: RequestStatusDto, actor: AuthRequestUser) {
+    if (dto.action !== RequestAction.TRIAGE) {
+      throw new ConflictException({
+        code: 'REQUEST_ACTION_UNSUPPORTED',
+        message: 'Unsupported request action.',
+      });
+    }
+    await this.prisma.$transaction(async (transaction) => {
+      const current = await transaction.serviceRequest.findUnique({ where: { id } });
+      if (!current) throw new NotFoundException('Request not found');
+      if (current.status !== RequestStatus.NEW) {
+        throw new ConflictException({
+          code: 'REQUEST_TRANSITION_INVALID',
+          message: 'Only new requests can be triaged.',
+        });
+      }
+      if (current.version !== dto.version) throw this.versionConflict();
+      const updated = await transaction.serviceRequest.updateMany({
+        where: { id, version: dto.version, status: RequestStatus.NEW },
+        data: { status: RequestStatus.TRIAGED, version: { increment: 1 } },
+      });
+      if (updated.count !== 1) throw this.versionConflict();
+      await transaction.requestEvent.create({
+        data: {
+          requestId: id,
+          actorId: actor.id,
+          type: 'TRIAGED',
+          previousStatus: RequestStatus.NEW,
+          newStatus: RequestStatus.TRIAGED,
+          occurredAt: this.sla.now(),
+        },
+      });
+    });
+    return this.findOne(id, actor);
+  }
+
+  private versionConflict() {
+    return new ConflictException({
+      code: 'REQUEST_VERSION_CONFLICT',
+      message: 'The request was changed by another operation. Refresh and try again.',
+    });
+  }
+
   async list(query: ListRequestsDto, actor: AuthRequestUser) {
     const where: Prisma.ServiceRequestWhereInput = {
       status: query.status,
@@ -181,6 +291,7 @@ export class RequestsService {
       priority: request.priority,
       createdAt: request.createdAt.toISOString(),
       dueAt: request.dueAt.toISOString(),
+      version: request.version,
       ...('assignedTechnicianId' in request
         ? { assignedTechnicianId: request.assignedTechnicianId }
         : {}),

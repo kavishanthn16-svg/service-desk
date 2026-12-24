@@ -153,13 +153,20 @@ export type ServiceRequest = {
   priority: Priority;
   createdAt: string;
   dueAt: string;
+  version: number;
   customer?: { name: string; reference: string };
   location?: { label: string };
   slaState?: string;
   title?: string;
   description?: string;
   category?: string;
-  events?: Array<{ type: string; occurredAt: string; note?: string }>;
+  events?: Array<{
+    type: string;
+    occurredAt: string;
+    note?: string;
+    changes?: Record<string, unknown>;
+    actor?: { fullName: string };
+  }>;
 };
 export type RequestInput = {
   customerId: string;
@@ -178,4 +185,17 @@ export function getRequest(id: string) {
 }
 export function createRequest(input: RequestInput) {
   return csrfMutation<ServiceRequest>('/requests', input);
+}
+export type RequestUpdateInput = {
+  version: number;
+  category?: string;
+  title?: string;
+  description?: string;
+  priority?: Priority;
+};
+export function updateRequest(id: string, input: RequestUpdateInput) {
+  return csrfMutation<ServiceRequest>(`/requests/${id}`, input, 'PATCH');
+}
+export function applyRequestAction(id: string, input: { action: 'TRIAGE'; version: number }) {
+  return csrfMutation<ServiceRequest>(`/requests/${id}/status`, input, 'PATCH');
 }
