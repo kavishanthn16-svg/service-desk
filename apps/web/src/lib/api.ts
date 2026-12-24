@@ -109,9 +109,13 @@ async function csrfMutation<T>(path: string, body?: unknown, method = 'POST') {
   });
 }
 
-export function getCustomers(params: { search?: string; status?: CustomerStatus; page?: number; pageSize?: number } = {}) {
+export function getCustomers(
+  params: { search?: string; status?: CustomerStatus; page?: number; pageSize?: number } = {},
+) {
   const query = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => value !== undefined && query.set(key, String(value)));
+  Object.entries(params).forEach(
+    ([key, value]) => value !== undefined && query.set(key, String(value)),
+  );
   return request<CustomerPage>(`/customers${query.size ? `?${query}` : ''}`);
 }
 export function getCustomer(id: string) {
@@ -127,6 +131,51 @@ export function setCustomerStatus(id: string, status: CustomerStatus) {
   return csrfMutation<Customer>(`/customers/${id}/status`, { status }, 'PATCH');
 }
 
-export type LocationInput = { label: string; address: string; contactName: string; contactEmail: string; contactPhone: string };
-export function getLocations(customerId: string) { return request<NonNullable<Customer['locations']>>(`/customers/${customerId}/locations`); }
-export function createLocation(customerId: string, input: LocationInput) { return csrfMutation(`/customers/${customerId}/locations`, input); }
+export type LocationInput = {
+  label: string;
+  address: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+};
+export function getLocations(customerId: string) {
+  return request<NonNullable<Customer['locations']>>(`/customers/${customerId}/locations`);
+}
+export function createLocation(customerId: string, input: LocationInput) {
+  return csrfMutation(`/customers/${customerId}/locations`, input);
+}
+
+export type Priority = 'URGENT' | 'NORMAL' | 'LOW';
+export type ServiceRequest = {
+  id: string;
+  reference: string;
+  status: 'NEW' | 'TRIAGED' | 'ASSIGNED' | 'RESOLVED' | 'CLOSED';
+  priority: Priority;
+  createdAt: string;
+  dueAt: string;
+  customer?: { name: string; reference: string };
+  location?: { label: string };
+  slaState?: string;
+  title?: string;
+  description?: string;
+  category?: string;
+  events?: Array<{ type: string; occurredAt: string; note?: string }>;
+};
+export type RequestInput = {
+  customerId: string;
+  locationId: string;
+  category: string;
+  title: string;
+  description: string;
+  priority: Priority;
+  clientRequestId: string;
+};
+export function getRequests() {
+  return request<ServiceRequest[]>('/requests');
+}
+export function getRequest(id: string) {
+  return request<ServiceRequest>(`/requests/${id}`);
+}
+export function createRequest(input: RequestInput) {
+  return csrfMutation<ServiceRequest>('/requests', input);
+}

@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { CustomersModule } from './customers/customers.module';
 import { LocationsModule } from './locations/locations.module';
+import { RequestsModule } from './requests/requests.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { LocationsModule } from './locations/locations.module';
     AuthModule,
     CustomersModule,
     LocationsModule,
+    RequestsModule,
     HealthModule,
   ],
 })

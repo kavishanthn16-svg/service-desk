@@ -68,18 +68,32 @@ export function AppShell({ children }: AppShellProps) {
           </p>
           <nav className="space-y-1">
             {navigation.map(({ label, icon: Icon }) => {
-              const href = label === 'Customers' ? '/customers' : '/';
-              const current = label === 'Customers' ? location.pathname.startsWith('/customers') : location.pathname === '/';
-              return <Link
-                key={label}
-                to={href}
-                className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium ${current ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}
-                onClick={() => setOpen(false)}
-              >
-                <Icon size={18} />
-                {label}
-                {!current && <span className="ml-auto text-xs text-slate-400">Soon</span>}
-              </Link>;
+              const href =
+                label === 'Customers'
+                  ? '/customers'
+                  : label === 'Service requests'
+                    ? '/requests'
+                    : '/';
+              const current =
+                label === 'Customers'
+                  ? location.pathname.startsWith('/customers')
+                  : label === 'Service requests'
+                    ? location.pathname.startsWith('/requests')
+                    : location.pathname === '/';
+              return (
+                <Link
+                  key={label}
+                  to={href}
+                  className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium ${current ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon size={18} />
+                  {label}
+                  {!current && label === 'Overview' && (
+                    <span className="ml-auto text-xs text-slate-400">Soon</span>
+                  )}
+                </Link>
+              );
             })}
           </nav>
           <div className="mt-8 border-t border-slate-100 pt-4">

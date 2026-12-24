@@ -8,6 +8,9 @@ import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { CustomersPage } from '@/pages/CustomersPage';
 import { CustomerFormPage } from '@/pages/CustomerFormPage';
 import { CustomerDetailsPage } from '@/pages/CustomerDetailsPage';
+import { RequestsPage } from '@/pages/RequestsPage';
+import { RequestFormPage } from '@/pages/RequestFormPage';
+import { RequestDetailsPage } from '@/pages/RequestDetailsPage';
 
 export function App() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
@@ -22,6 +25,9 @@ export function App() {
                 <Route path="/customers" element={<CustomersPage />} />
                 <Route path="/customers/new" element={<CustomerFormPage />} />
                 <Route path="/customers/:id" element={<CustomerDetailsPage />} />
+                <Route path="/requests" element={<RequestsPage />} />
+                <Route path="/requests/new" element={<RequestFormPage />} />
+                <Route path="/requests/:id" element={<RequestDetailsPage />} />
                 <Route path="*" element={<OverviewPage />} />
               </Route>
             </Route>
