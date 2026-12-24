@@ -118,7 +118,7 @@ export class RequestsService {
         assignedTechnician: { select: { id: true, fullName: true, email: true } },
         events: {
           orderBy: [{ occurredAt: 'asc' }, { sequence: 'asc' }],
-          include: { actor: { select: { fullName: true } } },
+          include: { actor: { select: { fullName: true, role: true } } },
         },
       },
     });
@@ -143,6 +143,11 @@ export class RequestsService {
       })),
       slaState: this.sla.state(request.status, request.dueAt),
     };
+  }
+
+  async events(id: string, actor: AuthRequestUser) {
+    const details = await this.findOne(id, actor);
+    return details.events;
   }
 
   async update(id: string, dto: UpdateRequestDto, actor: AuthRequestUser) {

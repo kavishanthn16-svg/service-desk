@@ -1,9 +1,66 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { applyRequestAction, assignRequest, getEligibleTechnicians, getRequest } from '@/lib/api';
+import {
+  applyRequestAction,
+  assignRequest,
+  getEligibleTechnicians,
+  getRequest,
+  getRequestEvents,
+} from '@/lib/api';
 import { useState } from 'react';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
+import {
+  CheckCircle2,
+  LockKeyhole,
+  MessageSquare,
+  Pencil,
+  PlusCircle,
+  RefreshCw,
+  UserPlus,
+} from 'lucide-react';
+
+function eventDescription(
+  event: NonNullable<import('@/lib/api').ServiceRequest['events']>[number],
+) {
+  const actor = event.actor?.fullName ?? 'Staff member';
+  const changes = event.changes ?? {};
+  switch (event.type) {
+    case 'CREATED':
+      return `Service request created by ${actor}.`;
+    case 'UPDATED': {
+      const priority = changes.priority as { from?: string; to?: string } | undefined;
+      return priority
+        ? `Priority changed from ${priority.from} to ${priority.to} by ${actor}.`
+        : `Request details updated by ${actor}.`;
+    }
+    case 'TRIAGED':
+      return `Request triaged by ${actor}.`;
+    case 'ASSIGNED':
+      return `Assigned to ${(changes.technicianName as string | undefined) ?? 'a technician'} by ${actor}.`;
+    case 'REASSIGNED':
+      return `Reassigned to ${(changes.newTechnicianName as string | undefined) ?? 'a new technician'} by ${actor}.`;
+    case 'PROGRESS':
+      return `${actor} added a progress update.`;
+    case 'RESOLVED':
+      return `Request resolved by ${actor}.`;
+    case 'CLOSED':
+      return `Request closed by ${actor}.`;
+    default:
+      return `Request activity recorded by ${actor}.`;
+  }
+}
+
+function eventIcon(type: string) {
+  if (type === 'CREATED') return PlusCircle;
+  if (type === 'UPDATED') return Pencil;
+  if (type === 'ASSIGNED' || type === 'REASSIGNED')
+    return type === 'ASSIGNED' ? UserPlus : RefreshCw;
+  if (type === 'PROGRESS') return MessageSquare;
+  if (type === 'RESOLVED') return CheckCircle2;
+  if (type === 'CLOSED') return LockKeyhole;
+  return CheckCircle2;
+}
 export function RequestDetailsPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
@@ -11,6 +68,10 @@ export function RequestDetailsPage() {
   const [technicianId, setTechnicianId] = useState('');
   const [workNote, setWorkNote] = useState('');
   const request = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
+  const history = useQuery({
+    queryKey: ['request-events', id],
+    queryFn: () => getRequestEvents(id),
+  });
   const triage = useMutation({
     mutationFn: () =>
       applyRequestAction(id, { action: 'TRIAGE', version: request.data?.version ?? 0 }),
@@ -52,6 +113,7 @@ export function RequestDetailsPage() {
       <div className="rounded-lg bg-red-50 p-5 text-red-800">Request could not be loaded.</div>
     );
   const item = request.data;
+  const events = history.data ?? item.events ?? [];
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link className="text-sm text-blue-700 hover:underline" to="/requests">
@@ -237,6 +299,67 @@ export function RequestDetailsPage() {
               {item.description}
             </p>
           </div>
+        )}
+      </section>
+      <section
+        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        aria-labelledby="activity-heading"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="activity-heading" className="text-xl font-semibold">
+            Activity history
+          </h2>
+          {history.isError && (
+            <button
+              className="text-sm font-medium text-blue-700 hover:underline"
+              onClick={() => history.refetch()}
+            >
+              Retry
+            </button>
+          )}
+        </div>
+        {history.isPending && <p className="mt-4 text-sm text-slate-500">Loading activity…</p>}
+        {history.isError && (
+          <p className="mt-4 text-sm text-red-700">Activity history could not be loaded.</p>
+        )}
+        {history.isSuccess && events.length === 0 && (
+          <p className="mt-4 text-sm text-slate-500">No activity recorded yet.</p>
+        )}
+        {events.length > 0 && (
+          <ol className="mt-5 space-y-5">
+            {events.map((event) => {
+              const Icon = eventIcon(event.type);
+              return (
+                <li
+                  key={`${event.type}-${event.occurredAt}-${event.actor?.fullName ?? ''}`}
+                  className="relative flex gap-3"
+                >
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600"
+                    aria-hidden="true"
+                  >
+                    <Icon size={16} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-slate-900">{eventDescription(event)}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {event.actor?.role ?? 'STAFF'} · {new Date(event.occurredAt).toLocaleString()}
+                    </p>
+                    {event.note && (
+                      <p className="mt-2 whitespace-pre-wrap break-words rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+                        {event.note}
+                      </p>
+                    )}
+                    {(event.previousStatus || event.newStatus) && (
+                      <p className="mt-2 text-xs text-slate-500">
+                        {event.previousStatus ?? '—'} → {event.newStatus ?? '—'}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
     </div>

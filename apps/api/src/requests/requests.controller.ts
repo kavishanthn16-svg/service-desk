@@ -40,6 +40,13 @@ export class RequestsController {
     return this.requests.eligibleTechnicians();
   }
 
+  @Get(':id/events')
+  @Roles(UserRole.INTAKE, UserRole.COORDINATOR, UserRole.TECHNICIAN)
+  @ApiOperation({ summary: 'Get authorized chronological request events' })
+  events(@Param('id') id: string, @CurrentUser() actor: AuthRequestUser) {
+    return this.requests.events(id, actor);
+  }
+
   @Get(':id')
   @Roles(UserRole.INTAKE, UserRole.COORDINATOR, UserRole.TECHNICIAN)
   @ApiOperation({ summary: 'Get an authorized service request and history' })
