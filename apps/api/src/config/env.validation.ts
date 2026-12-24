@@ -6,12 +6,22 @@ class Environment {
   @IsInt() @Min(1) PORT = 3000;
   @IsUrl({ require_tld: false }) FRONTEND_URL = 'http://localhost:5173';
   @IsOptional() @IsString() DATABASE_URL?: string;
+  @IsOptional() @IsString() JWT_SECRET?: string;
+  @IsOptional() @IsString() JWT_EXPIRES_IN?: string;
+  @IsOptional() @IsInt() @Min(1) AUTH_LOGIN_RATE_LIMIT_MAX?: number;
+  @IsOptional() @IsInt() @Min(1000) AUTH_LOGIN_RATE_LIMIT_WINDOW_MS?: number;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {
   const environment = plainToInstance(Environment, {
     ...config,
     PORT: Number(config.PORT ?? 3000),
+    AUTH_LOGIN_RATE_LIMIT_MAX: config.AUTH_LOGIN_RATE_LIMIT_MAX
+      ? Number(config.AUTH_LOGIN_RATE_LIMIT_MAX)
+      : undefined,
+    AUTH_LOGIN_RATE_LIMIT_WINDOW_MS: config.AUTH_LOGIN_RATE_LIMIT_WINDOW_MS
+      ? Number(config.AUTH_LOGIN_RATE_LIMIT_WINDOW_MS)
+      : undefined,
   });
   const errors = validateSync(environment, { skipMissingProperties: false });
   if (errors.length > 0) throw new Error(`Invalid environment configuration: ${errors.toString()}`);

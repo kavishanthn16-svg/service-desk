@@ -2,15 +2,15 @@
 
 ServiceDesk is a customer and service request management system for a field service team. This repository is being developed as the Neirah Tech Solution SE-03 internship assessment.
 
-## Stage 02 status
+## Stage 03 status
 
-The Stage 01 application foundation is implemented, and Stage 02 adds the PostgreSQL/Prisma persistence foundation: a six-entity relational schema, explicit SQL migration, database readiness endpoint, deterministic demo fixtures, ownership/lifecycle constraints and database integration tests. Authentication and business HTTP workflows remain later stages.
+Stage 02 persistence is merged. Stage 03 adds staff authentication: signed JWTs in an HttpOnly cookie, server-side revocable sessions, CSRF protection, login throttling, role metadata/guards, protected frontend routing and session-aware UI. Customer and service-request workflows remain Stage 04.
 
 ## Technology and architecture
 
 - React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui conventions, React Router and TanStack Query
 - NestJS 11, TypeScript, class-validator, Helmet and Swagger/OpenAPI
-- PostgreSQL 18 with Prisma 6, HTTP-only cookie sessions and role-based NestJS guards (auth is planned)
+- PostgreSQL 18 with Prisma 6, HTTP-only JWT cookies, server-side sessions and role-based NestJS guards
 - Modular monolith in an npm workspace with separate `apps/web` and `apps/api` applications
 
 See [docs/architecture.md](docs/architecture.md) for the planned boundaries and request lifecycle.
@@ -28,7 +28,7 @@ npm ci
 Copy-Item .env.example .env
 ```
 
-The backend reads `PORT`, `FRONTEND_URL`, `NODE_ENV` and `DATABASE_URL`. The frontend reads `VITE_API_BASE_URL`; Vite variables are public configuration only and must never contain secrets.
+The backend reads `PORT`, `FRONTEND_URL`, `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` and login-rate-limit settings. Generate a unique local `JWT_SECRET` of at least 32 characters; never commit `.env`. The frontend reads `VITE_API_BASE_URL`; Vite variables are public configuration only and must never contain secrets.
 
 ## Database development
 
@@ -60,7 +60,7 @@ npm run test:integration
 npm run format:check
 ```
 
-Useful URLs: frontend `http://localhost:5173`, backend `http://localhost:3000`, health `http://localhost:3000/health`, Swagger `http://localhost:3000/docs`.
+Useful URLs: frontend `http://localhost:5173/login`, backend `http://localhost:3000`, health `http://localhost:3000/health`, Swagger `http://localhost:3000/docs`. Seeded staff email addresses are documented in [docs/authentication.md](docs/authentication.md); the password is supplied only through the local `DEMO_SEED_PASSWORD` configuration.
 
 ## Repository structure
 
@@ -76,6 +76,6 @@ package-lock.json
 
 ## Known limitations and upcoming stages
 
-The current stage does not expose authenticated customer or request CRUD endpoints. The schema and constraints are ready for those modules; subsequent stages add authentication, customer/location management, request intake, triage, assignment, resolution, history, queue filtering, SLA monitoring and acceptance/security tests. Private assessment PDFs under `assessment/` remain local and ignored. See [docs/database.md](docs/database.md) for the runtime validation boundary and [docs/test-results.md](docs/test-results.md) for the exact checks run.
+The current stage does not expose customer/location or request CRUD endpoints, registration, password reset, OAuth or 2FA. The schema and auth foundation are ready for Stage 04 business modules. Private assessment PDFs under `assessment/` remain local and ignored. See [docs/authentication.md](docs/authentication.md), [docs/database.md](docs/database.md) and [docs/test-results.md](docs/test-results.md).
 
 See [docs/ai-disclosure.md](docs/ai-disclosure.md) for the assistance disclosure.

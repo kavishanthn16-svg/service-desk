@@ -2,17 +2,25 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell } from '@/components/AppShell';
 import { OverviewPage } from '@/pages/OverviewPage';
+import { LoginPage } from '@/pages/LoginPage';
+import { AuthProvider } from '@/auth/AuthProvider';
+import { ProtectedRoute } from '@/auth/ProtectedRoute';
 
 export function App() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppShell>
+        <AuthProvider>
           <Routes>
-            <Route path="*" element={<OverviewPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppShell />}>
+                <Route path="*" element={<OverviewPage />} />
+              </Route>
+            </Route>
           </Routes>
-        </AppShell>
+        </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );
