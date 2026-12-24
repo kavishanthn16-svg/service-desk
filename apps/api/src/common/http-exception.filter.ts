@@ -19,10 +19,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const message = Array.isArray(rawMessage)
       ? 'Invalid request data'
       : (rawMessage ?? 'Internal server error');
+    const code =
+      typeof exceptionResponse === 'object' && exceptionResponse !== null &&
+      typeof (exceptionResponse as { code?: unknown }).code === 'string'
+        ? (exceptionResponse as { code: string }).code
+        : status === HttpStatus.BAD_REQUEST
+          ? 'VALIDATION_ERROR'
+          : `HTTP_${status}`;
+    const extra =
+      typeof exceptionResponse === 'object' && exceptionResponse !== null
+        ? Object.fromEntries(Object.entries(exceptionResponse).filter(([key]) => !['statusCode', 'message', 'error', 'code'].includes(key)))
+        : {};
     response.status(status).json({
       statusCode: status,
-      code: status === HttpStatus.BAD_REQUEST ? 'VALIDATION_ERROR' : `HTTP_${status}`,
+      code,
       message,
+      ...extra,
       timestamp: new Date().toISOString(),
       path: request.url,
     });
