@@ -1,4 +1,8 @@
 import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { loadRootEnv, rootDir } from './load-root-env.mjs';
+
+loadRootEnv();
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -14,11 +18,11 @@ if (databaseName !== 'service_desk_demo') {
   process.exit(1);
 }
 
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const result = spawnSync(
-  npm,
-  ['--workspace', 'apps/api', 'exec', 'prisma', 'migrate', 'reset', '--force'],
+  process.execPath,
+  [path.join(rootDir, 'scripts', 'prisma-cli.mjs'), 'migrate', 'reset', '--force'],
   {
+    cwd: rootDir,
     stdio: 'inherit',
     env: { ...process.env, DATABASE_URL: url },
   },

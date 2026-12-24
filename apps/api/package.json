@@ -13,12 +13,12 @@
     "test": "jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
     "test:db": "jest --config ./test/jest-db.json --runInBand",
-    "db:generate": "prisma generate",
-    "db:validate": "prisma validate",
-    "db:migrate": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:generate": "node ../../scripts/prisma-cli.mjs generate",
+    "db:validate": "node ../../scripts/prisma-cli.mjs validate",
+    "db:migrate": "node ../../scripts/prisma-cli.mjs migrate dev",
+    "db:migrate:deploy": "node ../../scripts/prisma-cli.mjs migrate deploy",
+    "db:seed": "node ../../scripts/prisma-cli.mjs db seed",
+    "db:studio": "node ../../scripts/prisma-cli.mjs studio"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.9",

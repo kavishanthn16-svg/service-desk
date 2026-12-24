@@ -6,9 +6,9 @@ services:
       POSTGRES_USER: servicedesk
       POSTGRES_PASSWORD: servicedesk
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '${POSTGRES_PORT:-5434}:5432'
     volumes:
-      - service-desk-postgres-data:/var/lib/postgresql/data
+      - service-desk-postgres-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U servicedesk -d service_desk']
       interval: 5s
@@ -23,7 +23,7 @@ services:
       POSTGRES_USER: servicedesk
       POSTGRES_PASSWORD: servicedesk
     ports:
-      - '${POSTGRES_TEST_PORT:-5433}:5432'
+      - '${POSTGRES_TEST_PORT:-5435}:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U servicedesk -d service_desk_test']
       interval: 5s

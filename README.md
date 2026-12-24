@@ -32,7 +32,7 @@ The backend reads `PORT`, `FRONTEND_URL`, `NODE_ENV` and `DATABASE_URL`. The fro
 
 ## Database development
 
-Docker Desktop is the supported local database path. It creates an application database on port 5432 and an isolated test database on port 5433:
+Docker Desktop is the supported local database path. It creates an application database on host port 5434 and an isolated test database on host port 5435 by default (both can be changed through environment variables):
 
 ```powershell
 npm run db:up

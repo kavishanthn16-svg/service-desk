@@ -2,7 +2,7 @@
 
 ## Runtime
 
-The local development database is PostgreSQL 18 in Docker Compose. `postgres` listens on `localhost:5432` and persists its data in the `service-desk-postgres-data` named volume. `postgres-test` listens on `localhost:5433`, is intentionally ephemeral, and is used by the database integration suite.
+The local development database is PostgreSQL 18 in Docker Compose. `postgres` listens on `localhost:5434` by default and persists its data in the `service-desk-postgres-data` named volume mounted at PostgreSQL 18's `/var/lib/postgresql` data root. `postgres-test` listens on `localhost:5435` by default, is intentionally ephemeral, and is used by the database integration suite. These host ports avoid colliding with an existing local PostgreSQL service on 5432; both are configurable through `POSTGRES_PORT` and `POSTGRES_TEST_PORT`.
 
 Copy `.env.example` to `.env`, start Compose, then apply the migration and fixtures:
 
@@ -31,10 +31,10 @@ Application DTO validation will complement these database constraints. It must n
 
 ## Fixtures and reset safety
 
-`npm run db:seed` is repeatable and creates five users, three customers, contacts, locations and five requests spanning the request lifecycle. It stores only bcrypt hashes. The documented demo password is a development convenience and must never be reused outside local fixtures.
+`npm run db:seed` is repeatable and creates five users, three customers, contacts, locations and five requests spanning the request lifecycle. It stores only bcrypt hashes. The documented demo password is a development convenience and must never be reused outside local fixtures. `npm run db:test:setup` applies the migration and runs the same idempotent seed against only `TEST_DATABASE_URL` before database integration tests.
 
 `npm run demo:reset` is deliberately guarded: it refuses every database name except `service_desk_demo`, then performs a Prisma reset and seed. To use it, point `DATABASE_URL` at that explicitly named disposable database. It is not a production reset command.
 
 ## Verification boundary
 
-Static schema validation and Prisma client generation are verified in this environment. Runtime migration, seed and database integration execution require a reachable PostgreSQL instance with matching credentials. Docker Compose configuration parses successfully, but the current machine does not have a running Docker engine; its local PostgreSQL service also rejects the project credentials. Therefore no claim is made here that the migration or seed has executed against a live database on this machine.
+The Prisma wrapper loads the repository-root `.env` for workspace commands, and NestJS searches both the workspace and repository-root `.env` locations. Runtime checks use the isolated Docker services on ports 5434 and 5435; the unrelated Windows PostgreSQL service on 5432 is not modified.
