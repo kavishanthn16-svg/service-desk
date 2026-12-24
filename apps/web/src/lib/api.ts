@@ -168,9 +168,11 @@ export type ServiceRequest = {
   events?: Array<{
     type: string;
     occurredAt: string;
+    previousStatus?: string;
+    newStatus?: string;
     note?: string;
     changes?: Record<string, unknown>;
-    actor?: { fullName: string };
+    actor?: { fullName: string; role?: string };
   }>;
 };
 export type RequestInput = {
@@ -187,6 +189,9 @@ export function getRequests() {
 }
 export function getRequest(id: string) {
   return request<ServiceRequest>(`/requests/${id}`);
+}
+export function getRequestEvents(id: string) {
+  return request<NonNullable<ServiceRequest['events']>>(`/requests/${id}/events`);
 }
 export function createRequest(input: RequestInput) {
   return csrfMutation<ServiceRequest>('/requests', input);

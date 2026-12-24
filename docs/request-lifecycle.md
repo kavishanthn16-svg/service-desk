@@ -53,6 +53,11 @@ Progress, resolution, and closure each require the current `version`. The
 request update and its event are committed in one transaction, and stale or
 unauthorized operations leave the request and history unchanged.
 
+`GET /requests/:id/events` returns the persisted events oldest-first, using the
+request visibility rule. Events are immutable through normal application APIs;
+the database sequence is the deterministic secondary ordering key when
+timestamps are equal.
+
 ## Concurrency and transactions
 
 Every mutation reads the expected version and then performs a conditional

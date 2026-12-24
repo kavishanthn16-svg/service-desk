@@ -16,6 +16,7 @@ Request intake, idempotency and SLA behavior are documented in [request-intake.m
 - `PATCH /requests/:id/status` with `ASSIGN` or `REASSIGN` — coordinator-only transactional assignment mutation.
 - `PATCH /requests/:id/status` with `PROGRESS` or `RESOLVE` — current active technician work updates and resolution.
 - `PATCH /requests/:id/status` with `CLOSE` — coordinator-only closure of a valid resolved request.
+- `GET /requests/:id/events` — chronological request events using the same authorization as request details.
 
 Both endpoints require the authenticated HTTP-only session and CSRF token.
 Stale versions return `409 REQUEST_VERSION_CONFLICT`.
