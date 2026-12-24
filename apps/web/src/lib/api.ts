@@ -9,6 +9,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -23,12 +24,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     let message = `API returned HTTP ${response.status}`;
+    let details: Record<string, unknown> | undefined;
     try {
-      message = ((await response.json()) as { message?: string }).message ?? message;
+      details = (await response.json()) as Record<string, unknown>;
+      message = (details.message as string | undefined) ?? message;
     } catch {
       /* keep status message */
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, details);
   }
   return response.json() as Promise<T>;
 }
@@ -61,4 +64,65 @@ export async function login(email: string, password: string) {
 export async function logout() {
   const { csrfToken } = await getCsrfToken();
   await request('/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken } });
+}
+
+export type CustomerStatus = 'ACTIVE' | 'INACTIVE';
+export type Contact = {
+  id: string;
+  name: string;
+  emailNormalized: string;
+  phoneNormalized: string;
+  type: 'PRIMARY' | 'LOCATION';
+};
+export type Customer = {
+  id: string;
+  reference: string;
+  name: string;
+  status: CustomerStatus;
+  createdAt: string;
+  contacts?: Contact[];
+  locations?: Array<{ id: string; label: string; address: string; contact: Contact }>;
+  _count?: { locations?: number; requests?: number };
+};
+export type CustomerPage = {
+  items: Customer[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+export type CustomerInput = {
+  name: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  confirmSharedContact?: boolean;
+  reviewedContactFingerprint?: string;
+};
+
+async function csrfMutation<T>(path: string, body?: unknown, method = 'POST') {
+  const { csrfToken } = await getCsrfToken();
+  return request<T>(path, {
+    method,
+    headers: { 'X-CSRF-Token': csrfToken },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+export function getCustomers(params: { search?: string; status?: CustomerStatus; page?: number; pageSize?: number } = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => value !== undefined && query.set(key, String(value)));
+  return request<CustomerPage>(`/customers${query.size ? `?${query}` : ''}`);
+}
+export function getCustomer(id: string) {
+  return request<Customer>(`/customers/${id}`);
+}
+export function createCustomer(input: CustomerInput) {
+  return csrfMutation<Customer>('/customers', input);
+}
+export function updateCustomer(id: string, input: Partial<CustomerInput>) {
+  return csrfMutation<Customer>(`/customers/${id}`, input, 'PATCH');
+}
+export function setCustomerStatus(id: string, status: CustomerStatus) {
+  return csrfMutation<Customer>(`/customers/${id}/status`, { status }, 'PATCH');
 }
