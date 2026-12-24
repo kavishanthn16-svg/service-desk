@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RequestsPage } from './RequestsPage';
+import { DemoPanel, RequestsPage } from './RequestsPage';
 import { getRequests, type RequestQueue } from '@/lib/api';
 
 vi.mock('@/auth/AuthProvider', () => ({
@@ -98,5 +98,29 @@ describe('Service request queue UI', () => {
     });
     renderQueue();
     expect(await screen.findByText('No requests match the current filters.')).toBeInTheDocument();
+  });
+
+  it('exposes deterministic before, at, after and reset controls in demo mode', () => {
+    const onPosition = vi.fn();
+    render(
+      <DemoPanel
+        items={[queue.items[0]]}
+        requestId="r1"
+        setRequestId={() => undefined}
+        evaluationAt="2026-12-24T00:00:00.000Z"
+        onPosition={onPosition}
+        pending={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Before deadline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'At deadline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'After deadline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(onPosition.mock.calls.map(([position]) => position)).toEqual([
+      'before',
+      'at',
+      'after',
+      'reset',
+    ]);
   });
 });

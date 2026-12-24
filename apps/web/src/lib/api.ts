@@ -262,3 +262,11 @@ export function assignRequest(
 ) {
   return csrfMutation<ServiceRequest>(`/requests/${id}/status`, input, 'PATCH');
 }
+export type DemoSlaPosition = 'before' | 'at' | 'after' | 'reset';
+export type DemoSlaState = { enabled: boolean; evaluationAt: string | null };
+export function getDemoSlaState() {
+  return request<DemoSlaState>('/demo/sla/state');
+}
+export function setDemoSlaPosition(requestId: string | undefined, position: DemoSlaPosition) {
+  return csrfMutation<DemoSlaState>('/demo/sla/evaluate', { requestId, position });
+}

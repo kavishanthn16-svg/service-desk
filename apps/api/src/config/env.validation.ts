@@ -1,5 +1,14 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, IsUrl, Min, validateSync } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Min,
+  validateSync,
+} from 'class-validator';
 
 class Environment {
   @IsIn(['development', 'test', 'production']) NODE_ENV = 'development';
@@ -10,6 +19,8 @@ class Environment {
   @IsOptional() @IsString() JWT_EXPIRES_IN?: string;
   @IsOptional() @IsInt() @Min(1) AUTH_LOGIN_RATE_LIMIT_MAX?: number;
   @IsOptional() @IsInt() @Min(1000) AUTH_LOGIN_RATE_LIMIT_WINDOW_MS?: number;
+  @IsBoolean() DEMO_MODE = false;
+  @IsBoolean() DEMO_CLOCK_ENABLED = false;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {
@@ -22,6 +33,8 @@ export function validateEnvironment(config: Record<string, unknown>) {
     AUTH_LOGIN_RATE_LIMIT_WINDOW_MS: config.AUTH_LOGIN_RATE_LIMIT_WINDOW_MS
       ? Number(config.AUTH_LOGIN_RATE_LIMIT_WINDOW_MS)
       : undefined,
+    DEMO_MODE: config.DEMO_MODE === true || config.DEMO_MODE === 'true',
+    DEMO_CLOCK_ENABLED: config.DEMO_CLOCK_ENABLED === true || config.DEMO_CLOCK_ENABLED === 'true',
   });
   const errors = validateSync(environment, { skipMissingProperties: false });
   if (errors.length > 0) throw new Error(`Invalid environment configuration: ${errors.toString()}`);

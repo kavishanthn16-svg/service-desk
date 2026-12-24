@@ -23,4 +23,21 @@ describe('SlaService', () => {
     );
     expect(service.state(RequestStatus.CLOSED, dueAt)).toBe('complete');
   });
+  it.each([Priority.URGENT, Priority.NORMAL, Priority.LOW])(
+    'classifies %s at exact boundaries',
+    (priority) => {
+      const dueAt = service.dueAt(fixed, priority);
+      for (const status of [RequestStatus.NEW, RequestStatus.TRIAGED, RequestStatus.ASSIGNED]) {
+        expect(service.state(status, dueAt, new Date(dueAt.getTime() - 1))).toBe('upcoming');
+        expect(service.state(status, dueAt, dueAt)).toBe('due');
+        expect(service.state(status, dueAt, new Date(dueAt.getTime() + 1))).toBe('overdue');
+      }
+      expect(service.state(RequestStatus.RESOLVED, dueAt, new Date(dueAt.getTime() + 1))).toBe(
+        'complete',
+      );
+      expect(service.state(RequestStatus.CLOSED, dueAt, new Date(dueAt.getTime() + 1))).toBe(
+        'complete',
+      );
+    },
+  );
 });
