@@ -31,8 +31,8 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Work email'), {
       target: { value: 'staff@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'invalid' } });
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
-    await waitFor(() => expect(login).toHaveBeenCalledWith('staff@example.com', 'wrong-password'));
+    await waitFor(() => expect(login).toHaveBeenCalledWith('staff@example.com', 'invalid'));
   });
 });

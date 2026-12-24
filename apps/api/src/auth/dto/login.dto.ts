@@ -7,7 +7,7 @@ export class LoginDto {
   @MaxLength(320)
   email!: string;
 
-  @ApiProperty({ example: 'your-demo-password', writeOnly: true })
+  @ApiProperty({ example: 'staff credential', writeOnly: true })
   @IsString()
   @MinLength(1)
   @MaxLength(200)

@@ -4,6 +4,7 @@ import { createApp } from '../src/main';
 
 const password = process.env.DEMO_SEED_PASSWORD;
 if (!password) throw new Error('DEMO_SEED_PASSWORD must be set for authentication integration tests');
+const invalidPassword = 'invalid';
 type Agent = ReturnType<typeof request.agent>;
 
 describe('Authentication API', () => {
@@ -54,12 +55,12 @@ describe('Authentication API', () => {
     const unknown = await agent
       .post('/auth/login')
       .set('X-CSRF-Token', token)
-      .send({ email: 'nobody@example.com', password: 'wrong-password' })
+      .send({ email: 'nobody@example.com', password: invalidPassword })
       .expect(401);
     const incorrect = await agent
       .post('/auth/login')
       .set('X-CSRF-Token', token)
-      .send({ email: 'intake@example.com', password: 'wrong-password' })
+      .send({ email: 'intake@example.com', password: invalidPassword })
       .expect(401);
     expect(unknown.body.message).toBe('Invalid credentials');
     expect(incorrect.body.message).toBe(unknown.body.message);
@@ -119,7 +120,7 @@ describe('Authentication API', () => {
       const response = await agent
         .post('/auth/login')
         .set('X-CSRF-Token', token)
-        .send({ email: 'rate-limit@example.com', password: 'wrong-password' });
+        .send({ email: 'rate-limit@example.com', password: invalidPassword });
       statuses.push(response.status);
     }
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
