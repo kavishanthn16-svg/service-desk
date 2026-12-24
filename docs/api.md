@@ -18,6 +18,7 @@ Request intake, idempotency and SLA behavior are documented in [request-intake.m
 - `PATCH /requests/:id/status` with `CLOSE` — coordinator-only closure of a valid resolved request.
 - `GET /requests/:id/events` — chronological request events using the same authorization as request details.
 - `GET /requests` — authorized server-side queue with search, filters, pagination, SLA state and filtered counts. See [service-queue.md](service-queue.md).
+- `GET /demo/sla/state` and `POST /demo/sla/evaluate` — coordinator-only, local-demo-only evaluation controls. See [demo-guide.md](demo-guide.md).
 
 Both endpoints require the authenticated HTTP-only session and CSRF token.
 Stale versions return `409 REQUEST_VERSION_CONFLICT`.

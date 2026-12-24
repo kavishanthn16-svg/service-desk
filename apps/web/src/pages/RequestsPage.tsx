@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
+  getDemoSlaState,
   getRequests,
+  setDemoSlaPosition,
+  type DemoSlaPosition,
   type Priority,
   type RequestQueueParams,
   type ServiceRequest,
@@ -67,6 +70,23 @@ export function RequestsPage() {
     queryFn: ({ signal }) => getRequests(params, signal),
     refetchInterval: 60_000,
   });
+  const demo = useQuery({
+    queryKey: ['demo-sla', user?.id],
+    queryFn: getDemoSlaState,
+    enabled: user?.role === 'COORDINATOR',
+    retry: false,
+  });
+  const queryClient = useQueryClient();
+  const demoMutation = useMutation({
+    mutationFn: ({ requestId, position }: { requestId?: string; position: DemoSlaPosition }) =>
+      setDemoSlaPosition(requestId, position),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['request'] });
+      void queryClient.invalidateQueries({ queryKey: ['demo-sla'] });
+    },
+  });
+  const [demoRequestId, setDemoRequestId] = useState('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -121,6 +141,18 @@ export function RequestsPage() {
         </div>
       </div>
       {requests.data && <SummaryCards counts={requests.data.counts} />}
+      {demo.data?.enabled && (
+        <DemoPanel
+          items={requests.data?.items ?? []}
+          requestId={demoRequestId}
+          setRequestId={setDemoRequestId}
+          evaluationAt={demo.data.evaluationAt}
+          onPosition={(position) =>
+            demoMutation.mutate({ requestId: demoRequestId || undefined, position })
+          }
+          pending={demoMutation.isPending}
+        />
+      )}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_150px_150px_150px_auto]">
           <label className="relative block">
@@ -313,6 +345,75 @@ export function RequestsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+export function DemoPanel({
+  items,
+  requestId,
+  setRequestId,
+  evaluationAt,
+  onPosition,
+  pending,
+}: {
+  items: ServiceRequest[];
+  requestId: string;
+  setRequestId: (value: string) => void;
+  evaluationAt: string | null;
+  onPosition: (position: DemoSlaPosition) => void;
+  pending: boolean;
+}) {
+  const open = items.filter((item) => ['NEW', 'TRIAGED', 'ASSIGNED'].includes(item.status));
+  return (
+    <section className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 shadow-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+            Local-only controls
+          </p>
+          <h2 className="text-lg font-semibold text-indigo-950">SLA Demonstration</h2>
+          <p className="mt-1 text-sm text-indigo-800">
+            Evaluation time changes only SLA labels; persisted deadlines and sessions are untouched.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Demo request"
+            value={requestId}
+            onChange={(event) => setRequestId(event.target.value)}
+            className="rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">Select an open request</option>
+            {open.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.reference} · {item.title}
+              </option>
+            ))}
+          </select>
+          <Button disabled={pending || !requestId} onClick={() => onPosition('before')}>
+            Before deadline
+          </Button>
+          <Button disabled={pending || !requestId} onClick={() => onPosition('at')}>
+            At deadline
+          </Button>
+          <Button disabled={pending || !requestId} onClick={() => onPosition('after')}>
+            After deadline
+          </Button>
+          <Button
+            className="bg-white text-indigo-800 ring-1 ring-inset ring-indigo-300 hover:bg-indigo-100"
+            disabled={pending}
+            onClick={() => onPosition('reset')}
+          >
+            Reset
+          </Button>
+        </div>
+      </div>
+      {evaluationAt && (
+        <p className="mt-3 text-xs font-medium text-indigo-800">
+          Simulated evaluation time: {dateLabel(evaluationAt)}
+        </p>
+      )}
+    </section>
   );
 }
 

@@ -30,6 +30,8 @@ Copy-Item .env.example .env
 
 The backend reads `PORT`, `FRONTEND_URL`, `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` and login-rate-limit settings. Generate a unique local `JWT_SECRET` of at least 32 characters; never commit `.env`. The frontend reads `VITE_API_BASE_URL`; Vite variables are public configuration only and must never contain secrets.
 
+The optional local SLA demonstration uses process-only `DEMO_MODE=true` and `DEMO_CLOCK_ENABLED=true`; both default to false and are rejected in production. See [docs/demo-guide.md](docs/demo-guide.md) and [docs/sla-policy.md](docs/sla-policy.md).
+
 ## Database development
 
 Docker Desktop is the supported local database path. It creates an application database on host port 5434 and an isolated test database on host port 5435 by default (both can be changed through environment variables):
