@@ -87,7 +87,7 @@ describe('Request intake API', () => {
     const { agent } = await signedIn('technician1@example.com');
     const list = await agent.get('/requests').expect(200);
     expect(
-      list.body.every(
+      list.body.items.every(
         (item: { status: string; assignedTechnicianId?: string }) => item.assignedTechnicianId,
       ),
     ).toBe(true);

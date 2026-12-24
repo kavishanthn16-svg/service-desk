@@ -155,13 +155,14 @@ export type ServiceRequest = {
   dueAt: string;
   version: number;
   assignedTechnicianId?: string;
-  assignedTechnician?: { id: string; fullName: string; email: string } | null;
+  assignedTechnician?: { id: string; fullName: string; email?: string } | null;
   resolvedAt?: string | null;
   resolutionNotes?: string | null;
   closedAt?: string | null;
-  customer?: { name: string; reference: string };
-  location?: { label: string };
+  customer?: { id?: string; name: string; reference?: string };
+  location?: { id?: string; label: string; address?: string };
   slaState?: string;
+  isOverdue?: boolean;
   title?: string;
   description?: string;
   category?: string;
@@ -184,8 +185,44 @@ export type RequestInput = {
   priority: Priority;
   clientRequestId: string;
 };
-export function getRequests() {
-  return request<ServiceRequest[]>('/requests');
+export type RequestQueue = {
+  items: ServiceRequest[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrevious: boolean;
+  };
+  counts: {
+    total: number;
+    NEW: number;
+    TRIAGED: number;
+    ASSIGNED: number;
+    RESOLVED: number;
+    CLOSED: number;
+    overdue: number;
+  };
+  evaluatedAt: string;
+};
+export type RequestQueueParams = {
+  q?: string;
+  priority?: Priority;
+  status?: ServiceRequest['status'];
+  overdue?: 'true' | 'false';
+  page?: number;
+  pageSize?: number;
+  technicianId?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+};
+export function getRequests(params: RequestQueueParams = {}, signal?: AbortSignal) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(
+    ([key, value]) => value !== undefined && value !== '' && query.set(key, String(value)),
+  );
+  return request<RequestQueue>(`/requests${query.size ? `?${query}` : ''}`, { signal });
 }
 export function getRequest(id: string) {
   return request<ServiceRequest>(`/requests/${id}`);

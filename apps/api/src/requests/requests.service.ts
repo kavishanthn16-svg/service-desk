@@ -440,24 +440,95 @@ export class RequestsService {
   }
 
   async list(query: ListRequestsDto, actor: AuthRequestUser) {
+    const now = this.sla.evaluationNow();
+    const search = query.q?.trim();
+    const openStatuses: RequestStatus[] = [
+      RequestStatus.NEW,
+      RequestStatus.TRIAGED,
+      RequestStatus.ASSIGNED,
+    ];
     const where: Prisma.ServiceRequestWhereInput = {
-      status: query.status,
       ...(actor.role === 'TECHNICIAN' ? { assignedTechnicianId: actor.id } : {}),
+      ...(query.technicianId ? { assignedTechnicianId: query.technicianId } : {}),
+      ...(query.priority ? { priority: query.priority } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { reference: { contains: search, mode: 'insensitive' } },
+              { title: { contains: search, mode: 'insensitive' } },
+              { category: { contains: search, mode: 'insensitive' } },
+              { customer: { name: { contains: search, mode: 'insensitive' } } },
+              { location: { label: { contains: search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
     };
-    const items = await this.prisma.serviceRequest.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }, { reference: 'desc' }],
-      include: {
-        customer: { select: { name: true, reference: true } },
-        location: { select: { label: true } },
+    if (query.overdue === 'true') {
+      where.status = query.status ?? { in: openStatuses };
+      where.dueAt = { lt: now };
+    } else if (query.overdue === 'false') {
+      if (query.status && openStatuses.includes(query.status)) where.dueAt = { gte: now };
+      else if (!query.status)
+        where.OR = [{ status: { notIn: openStatuses } }, { dueAt: { gte: now } }];
+    }
+    const orderField = query.sortBy ?? 'dueAt';
+    const direction = query.sortOrder ?? 'asc';
+    const orderBy = [
+      { [orderField]: direction } as Prisma.ServiceRequestOrderByWithRelationInput,
+      { id: 'asc' as const },
+    ];
+    const [items, total, grouped, overdue] = await this.prisma.$transaction([
+      this.prisma.serviceRequest.findMany({
+        where,
+        orderBy,
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+        include: {
+          customer: { select: { id: true, name: true, reference: true } },
+          location: { select: { id: true, label: true, address: true } },
+          assignedTechnician: { select: { id: true, fullName: true } },
+        },
+      }),
+      this.prisma.serviceRequest.count({ where }),
+      this.prisma.serviceRequest.groupBy({
+        by: ['status'],
+        where,
+        orderBy: { status: 'asc' },
+        _count: { _all: true },
+      }),
+      this.prisma.serviceRequest.count({
+        where: { ...where, status: { in: openStatuses }, dueAt: { lt: now } },
+      }),
+    ]);
+    const counts = Object.fromEntries(
+      Object.values(RequestStatus).map((status) => {
+        const entry = grouped.find((item) => item.status === status);
+        const aggregate = entry?._count;
+        const value = typeof aggregate === 'object' && aggregate !== null ? aggregate._all : 0;
+        return [status, value ?? 0];
+      }),
+    ) as Record<RequestStatus, number>;
+    return {
+      items: items.map((item) => ({
+        ...this.present(item),
+        customer: item.customer,
+        location: item.location,
+        assignedTechnician: item.assignedTechnician,
+        slaState: this.sla.state(item.status, item.dueAt, now),
+        isOverdue: this.sla.isOverdue(item.status, item.dueAt, now),
+      })),
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        totalPages: Math.ceil(total / query.pageSize),
+        hasNext: query.page * query.pageSize < total,
+        hasPrevious: query.page > 1 && total > 0,
       },
-    });
-    return items.map((item) => ({
-      ...this.present(item),
-      customer: item.customer,
-      location: item.location,
-      slaState: this.sla.state(item.status, item.dueAt),
-    }));
+      counts: { total, ...counts, overdue },
+      evaluatedAt: now.toISOString(),
+    };
   }
 
   private resolveReplay<
