@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Response } from 'express';
@@ -6,6 +6,8 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import { AuthRequestUser } from '../auth/auth.types';
 import { CreateRequestDto } from './dto/create-request.dto';
 import { ListRequestsDto } from './dto/list-requests.dto';
+import { RequestStatusDto } from './dto/request-status.dto';
+import { UpdateRequestDto } from './dto/update-request.dto';
 import { RequestsService } from './requests.service';
 
 @ApiTags('requests')
@@ -36,5 +38,27 @@ export class RequestsController {
   @ApiOperation({ summary: 'Get an authorized service request and history' })
   findOne(@Param('id') id: string, @CurrentUser() actor: AuthRequestUser) {
     return this.requests.findOne(id, actor);
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.INTAKE)
+  @ApiOperation({ summary: 'Correct a pre-assignment service request' })
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateRequestDto,
+    @CurrentUser() actor: AuthRequestUser,
+  ) {
+    return this.requests.update(id, dto, actor);
+  }
+
+  @Patch(':id/status')
+  @Roles(UserRole.INTAKE)
+  @ApiOperation({ summary: 'Apply an authorized request lifecycle action' })
+  status(
+    @Param('id') id: string,
+    @Body() dto: RequestStatusDto,
+    @CurrentUser() actor: AuthRequestUser,
+  ) {
+    return this.requests.status(id, dto, actor);
   }
 }
