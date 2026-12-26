@@ -28,7 +28,9 @@
     "test": "npm run test:api && npm run test:web",
     "test:api": "npm --workspace apps/api run test",
     "test:web": "npm --workspace apps/web run test",
-    "test:integration": "npm --workspace apps/api run test:e2e && npm --workspace apps/api run test:db",
+    "test:integration": "node scripts/reset-test-database.mjs && node scripts/db-test-setup.mjs && npm --workspace apps/api run test:e2e && node scripts/reset-test-database.mjs && node scripts/db-test-setup.mjs && npm --workspace apps/api run test:db",
+    "test:acceptance": "node scripts/reset-test-database.mjs && node scripts/db-test-setup.mjs && node scripts/test-acceptance.mjs",
+    "test:browser": "playwright test",
     "db:up": "docker compose up -d postgres postgres-test",
     "db:down": "docker compose stop postgres postgres-test",
     "db:status": "docker compose ps",
@@ -44,6 +46,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/jsonwebtoken": "^9.0.10",
     "concurrently": "^9.2.1",

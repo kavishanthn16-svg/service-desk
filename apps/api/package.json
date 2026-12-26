@@ -11,7 +11,7 @@
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "test:e2e": "node ../../scripts/test-e2e.mjs",
     "test:db": "jest --config ./test/jest-db.json --runInBand",
     "db:generate": "node ../../scripts/prisma-cli.mjs generate",
     "db:validate": "node ../../scripts/prisma-cli.mjs validate",

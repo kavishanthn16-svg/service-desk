@@ -16,10 +16,12 @@ export class DemoClock implements Clock {
     return this.evaluation ?? this.system.now();
   }
   isEnabled() {
+    const demoMode = this.config.get<boolean | string>('DEMO_MODE', false);
+    const demoClockEnabled = this.config.get<boolean | string>('DEMO_CLOCK_ENABLED', false);
     return (
       this.config.get<string>('NODE_ENV', 'development') !== 'production' &&
-      this.config.get<boolean>('DEMO_MODE', false) &&
-      this.config.get<boolean>('DEMO_CLOCK_ENABLED', false)
+      (demoMode === true || demoMode === 'true') &&
+      (demoClockEnabled === true || demoClockEnabled === 'true')
     );
   }
   setEvaluation(value: Date) {
