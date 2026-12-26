@@ -24,3 +24,13 @@
 | Local SLA demonstration          | Coordinator-only, CSRF-protected, non-production evaluation override               | Demo clock unit/API tests; persisted deadline and business clock unchanged |
 
 Stage 13 comprehensive acceptance, polish and browser verification remain planned. Browser verification is not claimed for this local-only checkout because the available remote browser cannot reach localhost.
+
+## Stage 13 independent acceptance audit
+
+| Requirement                                 | Implementation/evidence                                                                                            | Status       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
+| AC01: multiple locations and ownership      | Request intake ownership query; `apps/api/test/acceptance.e2e-spec.ts` AC01; direct request/event count comparison | PASS         |
+| AC02: resolution and closure rules          | Lifecycle service guards; acceptance AC02; persisted event/version assertions                                      | PASS         |
+| AC03: SLA boundaries and terminal exclusion | Injectable `DemoClock`, queue overdue filter, acceptance AC03                                                      | PASS         |
+| AC04: idempotent request submission         | Unique `clientRequestId`, fingerprint replay handling, concurrent API acceptance AC04                              | PASS         |
+| Browser workflows BROWSER01-BROWSER20       | Local Playwright harness exists; only the desktop/mobile login smoke test was executed                             | NOT VERIFIED |

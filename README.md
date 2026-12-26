@@ -59,8 +59,12 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:integration
+npm run test:acceptance
+npm run test:browser
 npm run format:check
 ```
+
+`test:acceptance` reseeds and runs the mandatory AC01–AC04 API scenarios against `TEST_DATABASE_URL`. `test:browser` runs local Playwright tests against `PLAYWRIGHT_BASE_URL` (default `http://localhost:5173`) and requires a locally installed compatible browser.
 
 Useful URLs: frontend `http://localhost:5173/login`, backend `http://localhost:3000`, health `http://localhost:3000/health`, Swagger `http://localhost:3000/docs`. Seeded staff email addresses are documented in [docs/authentication.md](docs/authentication.md); the password is supplied only through the local `DEMO_SEED_PASSWORD` configuration.
 
