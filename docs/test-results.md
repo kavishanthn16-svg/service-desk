@@ -53,3 +53,14 @@ Dependency audit results were recorded without applying breaking upgrades. Produ
 | BROWSER01-20  | Local app plus supported browser binary              | Complete rendered workflows                                                                        | Browser evidence for every mandatory workflow                                       | Full workflow matrix was not implemented/executed in this stage                               | NOT VERIFIED |
 
 The Stage 13 test orchestration resets only the guarded `service_desk_test` database before acceptance and before each integration sub-suite. This prevents API E2E mutations from invalidating deterministic database fixture-count assertions.
+
+## Stage 14 security and concurrency verification
+
+| Test ID | Preconditions                                | Action                                                       | Expected result                                                 | Actual result                                                                                        | Status |
+| ------- | -------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| SEC-01  | Active intake session                        | Omit CSRF and send an untrusted Origin on logout             | Cookie-authenticated mutations are rejected                     | Both attempts returned 403; session cookie was HttpOnly                                              | PASS   |
+| SEC-02  | Seeded role accounts                         | Exercise customer and technician directory endpoints by role | Role boundaries hold and safe projections omit password hashes  | Technician customer access rejected; coordinator access allowed; technician list contained no hashes | PASS   |
+| SEC-03  | Active and inactive seeded users             | Logout, reuse session and attempt inactive login             | Revoked sessions and inactive accounts are rejected generically | `/auth/me` returned 401 after logout; inactive login returned generic 401                            | PASS   |
+| CON-01  | Triaged request and two coordinator sessions | Concurrently assign the same request version                 | One mutation commits and the stale mutation conflicts           | HTTP 200/409, one version increment and one ASSIGNED event                                           | PASS   |
+
+The focused Stage 14 suite passed 1 suite/4 tests. Full audit dependency findings are recorded in `docs/security-concurrency.md`.
