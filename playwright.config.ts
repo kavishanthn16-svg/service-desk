@@ -12,6 +12,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
   },
+  webServer: {
+    command: 'npm.cmd --workspace apps/web run dev -- --host 127.0.0.1',
+    url: 'http://localhost:5173',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },

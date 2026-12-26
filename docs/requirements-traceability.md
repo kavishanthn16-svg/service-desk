@@ -34,3 +34,13 @@ Stage 13 comprehensive acceptance, polish and browser verification remain planne
 | AC03: SLA boundaries and terminal exclusion | Injectable `DemoClock`, queue overdue filter, acceptance AC03                                                      | PASS         |
 | AC04: idempotent request submission         | Unique `clientRequestId`, fingerprint replay handling, concurrent API acceptance AC04                              | PASS         |
 | Browser workflows BROWSER01-BROWSER20       | Local Playwright harness exists; only the desktop/mobile login smoke test was executed                             | NOT VERIFIED |
+
+## Stage 14 security and concurrency audit
+
+| Requirement area                                  | Evidence                                                                   | Status                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
+| CSRF and trusted-origin enforcement               | `security-concurrency.e2e-spec.ts` SEC-01 plus authentication E2E coverage | PASS                                |
+| Role-based API authorization and safe projections | SEC-02 plus existing customer/request/assignment E2E suites                | PASS                                |
+| Session revocation and inactive-user handling     | SEC-03 plus authentication E2E coverage                                    | PASS                                |
+| Optimistic concurrency for lifecycle mutations    | CON-01, assignment E2E concurrency and database integration tests          | PASS                                |
+| Dependency remediation                            | `docs/security-concurrency.md` and npm audit output                        | PARTIAL: transitive findings remain |
