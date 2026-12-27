@@ -10,9 +10,9 @@ export function OverviewPage() {
     retry: false,
   });
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="ui-page max-w-5xl">
       <div className="mb-8">
-        <p className="mb-2 text-sm font-medium text-blue-600">Workspace overview</p>
+        <p className="ui-eyebrow mb-2">Workspace overview</p>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
           Good morning
         </h1>
@@ -53,7 +53,7 @@ export function OverviewPage() {
           }
         />
       )}
-      <section className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-6">
+      <section className="ui-card mt-6 border-dashed p-6">
         <h2 className="font-semibold text-slate-900">Your workspace is ready</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
           Customer records, service locations and request workflows will appear here as they are
@@ -76,7 +76,7 @@ function StatusCard({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="ui-card p-6">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-4">
           <div className="rounded-lg bg-slate-50 p-3">{icon}</div>

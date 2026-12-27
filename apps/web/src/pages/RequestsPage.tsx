@@ -120,10 +120,10 @@ export function RequestsPage() {
   const isFiltered = Boolean(q || priority || status || overdue);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="ui-page">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-blue-600">Operations</p>
+          <p className="ui-eyebrow">Operations</p>
           <h1 className="text-3xl font-semibold tracking-tight">Service request queue</h1>
           <p className="mt-2 text-sm text-slate-500">
             {user?.role === 'TECHNICIAN'
@@ -153,7 +153,7 @@ export function RequestsPage() {
           pending={demoMutation.isPending}
         />
       )}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="ui-card p-4">
         <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_150px_150px_150px_auto]">
           <label className="relative block">
             <span className="sr-only">Search requests</span>
@@ -163,14 +163,14 @@ export function RequestsPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search reference, customer or title"
-              className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="ui-input mt-0 py-2 pl-9"
             />
           </label>
           <select
             aria-label="Priority filter"
             value={priority ?? ''}
             onChange={(event) => updateFilter('priority', event.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="ui-input mt-0 py-2"
           >
             <option value="">All priorities</option>
             {priorities.map((item) => (
@@ -183,7 +183,7 @@ export function RequestsPage() {
             aria-label="Status filter"
             value={status ?? ''}
             onChange={(event) => updateFilter('status', event.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="ui-input mt-0 py-2"
           >
             <option value="">All statuses</option>
             {statuses.map((item) => (
@@ -196,7 +196,7 @@ export function RequestsPage() {
             aria-label="Overdue filter"
             value={overdue ?? ''}
             onChange={(event) => updateFilter('overdue', event.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="ui-input mt-0 py-2"
           >
             <option value="">All SLA states</option>
             <option value="true">Overdue only</option>

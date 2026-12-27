@@ -27,13 +27,14 @@ Stage 13 comprehensive acceptance, polish and browser verification remain planne
 
 ## Stage 13 independent acceptance audit
 
-| Requirement                                 | Implementation/evidence                                                                                            | Status       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
-| AC01: multiple locations and ownership      | Request intake ownership query; `apps/api/test/acceptance.e2e-spec.ts` AC01; direct request/event count comparison | PASS         |
-| AC02: resolution and closure rules          | Lifecycle service guards; acceptance AC02; persisted event/version assertions                                      | PASS         |
-| AC03: SLA boundaries and terminal exclusion | Injectable `DemoClock`, queue overdue filter, acceptance AC03                                                      | PASS         |
-| AC04: idempotent request submission         | Unique `clientRequestId`, fingerprint replay handling, concurrent API acceptance AC04                              | PASS         |
-| Browser workflows BROWSER01-BROWSER20       | Local Playwright harness exists; only the desktop/mobile login smoke test was executed                             | NOT VERIFIED |
+| Requirement                                       | Implementation/evidence                                                                                            | Status  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------- |
+| AC01: multiple locations and ownership            | Request intake ownership query; `apps/api/test/acceptance.e2e-spec.ts` AC01; direct request/event count comparison | PASS    |
+| AC02: resolution and closure rules                | Lifecycle service guards; acceptance AC02; persisted event/version assertions                                      | PASS    |
+| AC03: SLA boundaries and terminal exclusion       | Injectable `DemoClock`, queue overdue filter, acceptance AC03                                                      | PASS    |
+| AC04: idempotent request submission               | Unique `clientRequestId`, fingerprint replay handling, concurrent API acceptance AC04                              | PASS    |
+| Browser workflows UI01-UI24                       | `tests/e2e/ui-workflows.spec.ts`; local Chromium workflow run and responsive assertions                            | PASS    |
+| Controlled browser fault/demo workflows UI25-UI30 | Explicit `test.fixme` entries; require fault injection, demo clock and disposable multi-context fixtures           | NOT RUN |
 
 ## Stage 14 security and concurrency audit
 
@@ -44,3 +45,7 @@ Stage 13 comprehensive acceptance, polish and browser verification remain planne
 | Session revocation and inactive-user handling     | SEC-03 plus authentication E2E coverage                                    | PASS                                |
 | Optimistic concurrency for lifecycle mutations    | CON-01, assignment E2E concurrency and database integration tests          | PASS                                |
 | Dependency remediation                            | `docs/security-concurrency.md` and npm audit output                        | PARTIAL: transitive findings remain |
+
+## Stage 15 visual verification
+
+The shared shell, login surface, overview, customers, request queue and form controls received responsive visual polish using existing React/Tailwind/Lucide patterns. Focus-visible states, mobile navigation treatment, table overflow and consistent card/input/button surfaces were verified by the Stage 15 browser matrix and before/after screenshots in `artifacts/ui-review/`.

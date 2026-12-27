@@ -24,4 +24,4 @@ npm run test:acceptance
 
 ## Limitations
 
-The acceptance suite verifies API and database behavior directly. The smoke test verifies login-page rendering at desktop and mobile-emulation sizes; the full rendered UI workflow matrix, console-error review and browser-level cache behavior remain manual/local-browser evidence for a later stage.
+The acceptance suite verifies API and database behavior directly. Stage 15 also executed 24 real local Chromium UI workflows covering login, role-aware shell navigation, customer directory/details/forms, request queue/details/edit, responsive overflow, keyboard focus and logout. Six controlled fault/demo-clock/multi-context browser scenarios remain explicitly Not run. Before/after screenshot evidence is retained locally under the ignored `artifacts/ui-review/` directory.
