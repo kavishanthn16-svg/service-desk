@@ -21,6 +21,7 @@ assessment/
 coverage/
 playwright-report/
 test-results/
+artifacts/ui-review/
 .nyc_output/
 
 # Logs and temporary files

@@ -12,7 +12,7 @@
     'Segoe UI',
     sans-serif;
   color: #172033;
-  background: #f8fafc;
+  background: #f4f7fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -22,6 +22,7 @@
 body {
   margin: 0;
   min-width: 320px;
+  background: #f4f7fb;
 }
 button,
 a {
@@ -29,4 +30,30 @@ a {
     color 150ms ease,
     background-color 150ms ease,
     opacity 150ms ease;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(147 197 253 / 70%);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .ui-page {
+    @apply mx-auto w-full max-w-7xl space-y-6;
+  }
+  .ui-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgb(15_23_42_/_0.04)];
+  }
+  .ui-input {
+    @apply mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/70 disabled:cursor-not-allowed disabled:bg-slate-50;
+  }
+  .ui-button-secondary {
+    @apply rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50;
+  }
+  .ui-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.16em] text-blue-600;
+  }
 }

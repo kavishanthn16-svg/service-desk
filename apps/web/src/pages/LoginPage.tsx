@@ -30,7 +30,8 @@ export function LoginPage() {
   }
   return (
     <main className="grid min-h-screen bg-slate-950 lg:grid-cols-[1.1fr_0.9fr]">
-      <section className="hidden flex-col justify-between p-10 text-white lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:flex">
+        <div className="pointer-events-none absolute -right-32 top-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="flex items-center gap-3 text-lg font-semibold">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-500">
             <Activity size={20} />
@@ -41,7 +42,7 @@ export function LoginPage() {
           <p className="mb-4 text-sm font-medium uppercase tracking-[0.22em] text-blue-300">
             Internal operations
           </p>
-          <h1 className="text-5xl font-semibold leading-tight">
+          <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight">
             Resolve customer issues with confidence.
           </h1>
           <p className="mt-6 text-lg leading-8 text-slate-300">
@@ -50,7 +51,7 @@ export function LoginPage() {
         </div>
         <p className="text-sm text-slate-500">Secure staff access · ServiceDesk</p>
       </section>
-      <section className="flex items-center justify-center bg-slate-50 p-6 sm:p-10">
+      <section className="flex items-center justify-center bg-[#f4f7fb] p-5 sm:p-10">
         <div className="w-full max-w-md">
           <div className="mb-10 lg:hidden">
             <div className="flex items-center gap-3 text-lg font-semibold">
@@ -69,7 +70,7 @@ export function LoginPage() {
           </div>
           <form
             onSubmit={submit}
-            className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+            className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_20px_60px_rgb(15_23_42_/_0.08)] sm:p-8"
           >
             <label className="block text-sm font-medium text-slate-700">
               Work email
@@ -79,7 +80,7 @@ export function LoginPage() {
                 autoComplete="username"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="ui-input mt-2"
                 placeholder="you@company.com"
               />
             </label>
@@ -91,7 +92,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="ui-input mt-2"
                 placeholder="Enter your password"
               />
             </label>
@@ -102,7 +103,7 @@ export function LoginPage() {
             )}
             <button
               disabled={submitting}
-              className="flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 font-medium text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? 'Signing in…' : 'Sign in'}{' '}
               {!submitting && <ArrowRight size={17} className="ml-2" />}
