@@ -29,4 +29,4 @@ Evidence below maps the implemented assessment behavior to source and executable
 
 ## Browser boundary
 
-UI01–UI24 passed in local Chromium, including responsive checks. UI25–UI30 remain `test.fixme` and were not run because controlled fault, demo-clock and multi-context browser fixtures were not enabled. They are not claimed as passing. See [test results](test-results.md) and [acceptance tests](acceptance-tests.md).
+UI01–UI30 passed in local Chromium and mobile projects, including CSRF failure, SLA demonstration, mutation rollback, concurrent idempotent submission and the complete cross-role lifecycle. See [test results](test-results.md) and [acceptance tests](acceptance-tests.md).

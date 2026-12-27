@@ -10,12 +10,12 @@ Possible duplicate email or phone values return `409 POSSIBLE_DUPLICATE` with ma
 
 ## Endpoints
 
-| Method | Route | Roles | Purpose |
-| --- | --- | --- | --- |
-| POST | `/customers` | INTAKE | Create a customer and primary contact |
-| GET | `/customers` | INTAKE, COORDINATOR | Search, filter and paginate customers |
-| GET | `/customers/:id` | INTAKE, COORDINATOR | View customer contacts and locations |
-| PATCH | `/customers/:id` | INTAKE | Update customer and primary contact |
-| PATCH | `/customers/:id/status` | INTAKE | Activate or deactivate a customer |
+| Method | Route                   | Roles               | Purpose                               |
+| ------ | ----------------------- | ------------------- | ------------------------------------- |
+| POST   | `/customers`            | INTAKE              | Create a customer and primary contact |
+| GET    | `/customers`            | INTAKE, COORDINATOR | Search, filter and paginate customers |
+| GET    | `/customers/:id`        | INTAKE, COORDINATOR | View customer contacts and locations  |
+| PATCH  | `/customers/:id`        | INTAKE              | Update customer and primary contact   |
+| PATCH  | `/customers/:id/status` | INTAKE              | Activate or deactivate a customer     |
 
 Customers are deactivated with `INACTIVE`; they are never hard-deleted. Existing locations, requests and request history remain available. Later request-intake APIs must reject new requests for inactive customers.

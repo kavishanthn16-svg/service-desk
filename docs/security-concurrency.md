@@ -15,6 +15,6 @@ Existing assignment E2E also covers concurrent assignment, while the database in
 
 `npm audit --omit=dev` reports 4 high-severity transitive Prisma CLI/config findings. `npm audit --include=dev` reports 28 findings: 20 moderate, 6 high and 2 critical, primarily in Vitest, Jest/Nest CLI, jsdom and transitive tooling. Force upgrades were not applied because npm reports breaking-version changes for available fixes. These remain dependency-maintenance limitations.
 
-No secrets, `.env` files, assessment PDFs or audit bypasses were added.
+No secrets, `.env` files, assessment PDFs or audit bypasses were added. The final browser review also verified CSRF rejection, failed-mutation rollback, concurrent idempotent submission and role-separated lifecycle transitions using disposable test fixtures.
 
 The browser smoke suite starts the Vite frontend automatically when no local server is already running.

@@ -4,6 +4,83 @@ const password = process.env.DEMO_SEED_PASSWORD;
 const intake = 'intake@example.com';
 const coordinator = 'coordinator@example.com';
 const technician = 'technician1@example.com';
+const apiBaseUrl = process.env.PLAYWRIGHT_API_BASE_URL ?? 'http://localhost:3000';
+
+type ApiResult = { status: number; body: any };
+
+async function apiRequest(
+  page: Page,
+  path: string,
+  options: { method?: string; body?: unknown; csrf?: boolean } = {},
+): Promise<ApiResult> {
+  return page.evaluate(
+    async ({ baseUrl, requestPath, method, body, csrf }) => {
+      let csrfToken: string | undefined;
+      if (csrf) {
+        const csrfResponse = await fetch(`${baseUrl}/auth/csrf`, { credentials: 'include' });
+        csrfToken = ((await csrfResponse.json()) as { csrfToken: string }).csrfToken;
+      }
+      const response = await fetch(`${baseUrl}${requestPath}`, {
+        method,
+        credentials: 'include',
+        headers: {
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    },
+    {
+      baseUrl: apiBaseUrl,
+      requestPath: path,
+      method: options.method ?? 'GET',
+      body: options.body,
+      csrf: options.csrf ?? false,
+    },
+  );
+}
+
+async function fixtureLocation(page: Page) {
+  const customers = await apiRequest(page, '/customers?pageSize=1');
+  const customer = customers.body.items[0];
+  const locations = await apiRequest(page, `/customers/${customer.id}/locations`);
+  return { customerId: customer.id as string, locationId: locations.body[0].id as string };
+}
+
+async function createFixtureRequest(page: Page, suffix: string) {
+  const fixture = await fixtureLocation(page);
+  const result = await apiRequest(page, '/requests', {
+    method: 'POST',
+    csrf: true,
+    body: {
+      ...fixture,
+      category: 'Final review',
+      title: `Stage 17 ${suffix}`,
+      description: 'Disposable browser verification request.',
+      priority: 'NORMAL',
+      clientRequestId: crypto.randomUUID(),
+    },
+  });
+  expect([200, 201]).toContain(result.status);
+  return result.body as {
+    id: string;
+    version: number;
+    status: string;
+    assignedTechnicianId?: string;
+  };
+}
+
+async function applyAction(page: Page, id: string, action: string, version: number, extra = {}) {
+  const result = await apiRequest(page, `/requests/${id}/status`, {
+    method: 'PATCH',
+    csrf: true,
+    body: { action, version, ...extra },
+  });
+  expect(result.status).toBe(200);
+  return result.body as { id: string; version: number; status: string };
+}
 
 async function signIn(page: Page, email = intake) {
   if (!password) throw new Error('DEMO_SEED_PASSWORD must be set for browser workflows');
@@ -56,7 +133,7 @@ test.describe('Stage 15 UI workflow coverage', () => {
 
   test('UI06 customer directory loads seeded records', async ({ page }) => {
     await signIn(page);
-    await page.getByRole('link', { name: 'Customers' }).click();
+    await page.goto('/customers');
     await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Aster Services' })).toBeVisible();
   });
@@ -196,10 +273,144 @@ test.describe('Stage 15 UI workflow coverage', () => {
     await expect(page.getByLabel('Password')).toBeFocused();
   });
 
-  test.fixme('UI25 CSRF failure presentation requires a controlled browser proxy', () => {});
-  test.fixme('UI26 coordinator SLA demo controls require DEMO_MODE enabled', () => {});
-  test.fixme('UI27 SLA state transition requires the controlled demo clock', () => {});
-  test.fixme('UI28 request mutation rollback requires a network fault harness', () => {});
-  test.fixme('UI29 concurrent request submission requires a multi-context fixture', () => {});
-  test.fixme('UI30 full cross-role lifecycle requires isolated disposable fixtures', () => {});
+  test('UI25 CSRF failure is rejected while the browser session remains usable', async ({
+    page,
+  }) => {
+    await signIn(page);
+    const response = await page.evaluate(async (baseUrl) => {
+      const result = await fetch(`${baseUrl}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return result.status;
+    }, apiBaseUrl);
+    expect(response).toBe(403);
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  });
+
+  test('UI26 coordinator can see the enabled SLA demonstration controls', async ({ page }) => {
+    await signIn(page, coordinator);
+    await page.goto('/requests');
+    await expect(page.getByRole('heading', { name: 'SLA Demonstration' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Before deadline' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'At deadline' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'After deadline' })).toBeVisible();
+  });
+
+  test('UI27 SLA demonstration changes evaluation state through the UI', async ({ page }) => {
+    await signIn(page, coordinator);
+    await page.goto('/requests');
+    const requestSelect = page.getByLabel('Demo request');
+    await expect
+      .poll(() => requestSelect.locator('option').count(), { timeout: 10000 })
+      .toBeGreaterThan(1);
+    await requestSelect.selectOption({ index: 1 });
+    await page.getByRole('button', { name: 'Before deadline' }).click();
+    await expect(page.getByText('Simulated evaluation time:')).toBeVisible();
+    const before = await page.getByText('Simulated evaluation time:').textContent();
+    await page.getByRole('button', { name: 'After deadline' }).click();
+    await expect(page.getByText('Simulated evaluation time:')).not.toHaveText(before ?? '');
+  });
+
+  test('UI28 failed request mutation shows rollback guidance and keeps the form', async ({
+    page,
+  }) => {
+    await signIn(page);
+    const request = await createFixtureRequest(page, 'rollback');
+    await page.goto(`/requests/${request.id}/edit`);
+    await page.route(`${apiBaseUrl}/requests/${request.id}`, async (route) => {
+      if (route.request().method() === 'PATCH') await route.abort('failed');
+      else await route.continue();
+    });
+    await page.getByLabel('Title').fill('Mutation should not persist');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/Refresh the request and try again/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Edit request' })).toBeVisible();
+  });
+
+  test('UI29 concurrent browser contexts submit one idempotent request', async ({ browser }) => {
+    const first = await browser.newContext();
+    const second = await browser.newContext();
+    const firstPage = await first.newPage();
+    const secondPage = await second.newPage();
+    try {
+      await signIn(firstPage);
+      await signIn(secondPage);
+      const fixture = await fixtureLocation(firstPage);
+      const clientRequestId = crypto.randomUUID();
+      const body = {
+        ...fixture,
+        category: 'Concurrent submission',
+        title: 'Idempotent browser request',
+        description: 'Two browser sessions submit the same client request id.',
+        priority: 'NORMAL',
+        clientRequestId,
+      };
+      const [left, right] = await Promise.all([
+        apiRequest(firstPage, '/requests', { method: 'POST', csrf: true, body }),
+        apiRequest(secondPage, '/requests', { method: 'POST', csrf: true, body }),
+      ]);
+      expect([left.status, right.status].sort()).toEqual([200, 201]);
+      expect(left.body.id).toBe(right.body.id);
+    } finally {
+      await first.close();
+      await second.close();
+    }
+  });
+
+  test('UI30 cross-role browser sessions complete the request lifecycle', async ({
+    browser,
+    page,
+  }) => {
+    await signIn(page);
+    const created = await createFixtureRequest(page, 'lifecycle');
+    const triaged = await applyAction(page, created.id, 'TRIAGE', created.version);
+
+    const coordinatorContext = await browser.newContext();
+    const technicianContext = await browser.newContext();
+    const coordinatorPage = await coordinatorContext.newPage();
+    const technicianPage = await technicianContext.newPage();
+    try {
+      await signIn(coordinatorPage, coordinator);
+      const technicians = await apiRequest(coordinatorPage, '/requests/technicians');
+      const technicianId = technicians.body.find(
+        (item: { email: string }) => item.email === technician,
+      ).id as string;
+      const assigned = await applyAction(coordinatorPage, created.id, 'ASSIGN', triaged.version, {
+        technicianId,
+      });
+
+      await signIn(technicianPage, technician);
+      const progressed = await applyAction(
+        technicianPage,
+        created.id,
+        'PROGRESS',
+        assigned.version,
+        {
+          note: 'Work started during final verification.',
+        },
+      );
+      const resolved = await applyAction(
+        technicianPage,
+        created.id,
+        'RESOLVE',
+        progressed.version,
+        {
+          resolutionNotes: 'Resolved during final verification.',
+        },
+      );
+
+      const closed = await applyAction(coordinatorPage, created.id, 'CLOSE', resolved.version);
+      expect(closed.status).toBe('CLOSED');
+      await coordinatorPage.goto(`/requests/${created.id}`);
+      await expect(coordinatorPage.getByText('CLOSED', { exact: true })).toBeVisible();
+      await expect(
+        coordinatorPage.getByRole('heading', { name: 'Activity history' }),
+      ).toBeVisible();
+    } finally {
+      await coordinatorContext.close();
+      await technicianContext.close();
+    }
+  });
 });

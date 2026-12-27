@@ -24,4 +24,4 @@ npm run test:acceptance
 
 ## Limitations
 
-The acceptance suite verifies API and database behavior directly. Stage 15 also executed 24 real local Chromium UI workflows covering login, role-aware shell navigation, customer directory/details/forms, request queue/details/edit, responsive overflow, keyboard focus and logout. Six controlled fault/demo-clock/multi-context browser scenarios remain explicitly Not run. Before/after screenshot evidence is retained locally under the ignored `artifacts/ui-review/` directory.
+The acceptance suite verifies API and database behavior directly. The final review executed 30 real local browser workflows in desktop and mobile projects, covering login, role-aware shell navigation, customer directory/details/forms, request queue/details/edit, responsive behavior, accessibility, CSRF rejection, SLA demonstration, mutation rollback, idempotent concurrency and the complete cross-role lifecycle. Before/after screenshot evidence is retained locally under the ignored `artifacts/ui-review/` directory.

@@ -3,7 +3,8 @@ import request from 'supertest';
 import { createApp } from '../src/main';
 
 const password = process.env.DEMO_SEED_PASSWORD;
-if (!password) throw new Error('DEMO_SEED_PASSWORD must be set for authentication integration tests');
+if (!password)
+  throw new Error('DEMO_SEED_PASSWORD must be set for authentication integration tests');
 const invalidPassword = 'invalid';
 type Agent = ReturnType<typeof request.agent>;
 

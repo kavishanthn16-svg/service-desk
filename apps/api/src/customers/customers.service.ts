@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CustomerStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import {
@@ -30,9 +26,14 @@ export class CustomersService {
   async create(dto: CreateCustomerDto) {
     const name = dto.name.trim();
     const contactName = dto.contactName.trim();
-    if (!name || !contactName) throw new ConflictException('Customer name and contact name are required');
+    if (!name || !contactName)
+      throw new ConflictException('Customer name and contact name are required');
     const contact = normalizeContact(dto.email, dto.phone);
-    await this.assertDuplicateConfirmation(contact, dto.confirmSharedContact, dto.reviewedContactFingerprint);
+    await this.assertDuplicateConfirmation(
+      contact,
+      dto.confirmSharedContact,
+      dto.reviewedContactFingerprint,
+    );
     return this.prisma.$transaction(async (transaction) => {
       const customer = await transaction.customer.create({
         data: {
@@ -75,7 +76,10 @@ export class CustomersService {
         orderBy: [{ name: 'asc' }, { reference: 'asc' }],
         skip,
         take: query.pageSize,
-        include: { contacts: { where: { type: 'PRIMARY' }, select: contactSelect }, _count: { select: { locations: true } } },
+        include: {
+          contacts: { where: { type: 'PRIMARY' }, select: contactSelect },
+          _count: { select: { locations: true } },
+        },
       }),
       this.prisma.customer.count({ where }),
     ]);
@@ -93,7 +97,10 @@ export class CustomersService {
       where: { id },
       include: {
         contacts: { orderBy: { createdAt: 'asc' }, select: contactSelect },
-        locations: { orderBy: [{ label: 'asc' }, { id: 'asc' }], include: { contact: { select: contactSelect } } },
+        locations: {
+          orderBy: [{ label: 'asc' }, { id: 'asc' }],
+          include: { contact: { select: contactSelect } },
+        },
         _count: { select: { requests: true, locations: true } },
       },
     });
@@ -102,14 +109,22 @@ export class CustomersService {
   }
 
   async update(id: string, dto: UpdateCustomerDto) {
-    const existing = await this.prisma.customer.findUnique({ where: { id }, include: { contacts: { where: { type: 'PRIMARY' } } } });
+    const existing = await this.prisma.customer.findUnique({
+      where: { id },
+      include: { contacts: { where: { type: 'PRIMARY' } } },
+    });
     if (!existing) throw new NotFoundException('Customer not found');
     const primary = existing.contacts[0];
     const email = dto.email === undefined ? primary?.emailNormalized : normalizeEmail(dto.email);
     const phone = dto.phone === undefined ? primary?.phoneNormalized : normalizePhone(dto.phone);
     if (!primary || !email || !phone) throw new ConflictException('Primary contact is missing');
     const contact = { email, phone };
-    await this.assertDuplicateConfirmation(contact, dto.confirmSharedContact, dto.reviewedContactFingerprint, id);
+    await this.assertDuplicateConfirmation(
+      contact,
+      dto.confirmSharedContact,
+      dto.reviewedContactFingerprint,
+      id,
+    );
     return this.prisma.$transaction(async (transaction) => {
       const customer = await transaction.customer.update({
         where: { id },
@@ -149,16 +164,26 @@ export class CustomersService {
         OR: [{ emailNormalized: contact.email }, { phoneNormalized: contact.phone }],
         ...(excludeCustomerId ? { customerId: { not: excludeCustomerId } } : {}),
       },
-      select: { customerId: true, emailNormalized: true, phoneNormalized: true, customer: { select: { reference: true } } },
+      select: {
+        customerId: true,
+        emailNormalized: true,
+        phoneNormalized: true,
+        customer: { select: { reference: true } },
+      },
     });
     if (!matches.length) return;
     const fingerprint = contactFingerprint(contact);
     if (confirmed && reviewedFingerprint === fingerprint) return;
     const byCustomer = new Map<string, { reference: string; matchedFields: string[] }>();
     for (const match of matches) {
-      const existing = byCustomer.get(match.customerId) ?? { reference: match.customer.reference, matchedFields: [] };
-      if (match.emailNormalized === contact.email && !existing.matchedFields.includes('email')) existing.matchedFields.push('email');
-      if (match.phoneNormalized === contact.phone && !existing.matchedFields.includes('phone')) existing.matchedFields.push('phone');
+      const existing = byCustomer.get(match.customerId) ?? {
+        reference: match.customer.reference,
+        matchedFields: [],
+      };
+      if (match.emailNormalized === contact.email && !existing.matchedFields.includes('email'))
+        existing.matchedFields.push('email');
+      if (match.phoneNormalized === contact.phone && !existing.matchedFields.includes('phone'))
+        existing.matchedFields.push('phone');
       byCustomer.set(match.customerId, existing);
     }
     throw new ConflictException({
