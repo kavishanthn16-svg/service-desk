@@ -190,7 +190,7 @@ npm.cmd run test:browser
 npm.cmd run build
 ```
 
-Integration and acceptance tests require the Docker test database and `DEMO_SEED_PASSWORD`; browser tests require an installed Playwright Chromium browser. The latest documented evidence is in [test results](docs/test-results.md). The local browser run passed UI01–UI24; UI25–UI30 remain explicitly not run because they require controlled fault, demo-clock and multi-context fixtures.
+Integration and acceptance tests require the Docker test database and `DEMO_SEED_PASSWORD`; browser tests require an installed Playwright Chromium browser. The latest documented evidence is in [test results](docs/test-results.md). The final local browser run passed UI01–UI30 in desktop and mobile projects, including isolated CSRF, SLA-demo, rollback, concurrency and lifecycle scenarios.
 
 ## Documentation index
 
@@ -207,7 +207,7 @@ Integration and acceptance tests require the Docker test database and `DEMO_SEED
 
 ## Assumptions and limitations
 
-This repository is a local assessment implementation and has no public deployment or public account registration. Seed data is fictional. Contact normalization expects an international phone number and lowercases email addresses; possible duplicates require explicit confirmation. Customer deactivation preserves historical work. The local login limiter is process memory and would need a shared store before horizontal scaling. UTC is the authoritative time basis. Six controlled browser scenarios remain not run, repository-wide formatting reports existing warnings, and transitive npm audit findings remain documented rather than force-upgraded.
+This repository is a local assessment implementation and has no public deployment or public account registration. Seed data is fictional. Contact normalization expects an international phone number and lowercases email addresses; possible duplicates require explicit confirmation. Customer deactivation preserves historical work. The local login limiter is process memory and would need a shared store before horizontal scaling. UTC is the authoritative time basis. Transitive npm audit findings remain documented rather than force-upgraded because the available fixes require breaking major-version changes.
 
 ## Author
 

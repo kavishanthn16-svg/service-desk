@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, PrismaClient, Priority, RequestStatus } from '@prisma/client';
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.TEST_DATABASE_URL;
 const prisma = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
 
 describe('database foundation', () => {
@@ -29,8 +29,7 @@ describe('database foundation', () => {
   };
 
   beforeAll(async () => {
-    if (!databaseUrl)
-      throw new Error('TEST_DATABASE_URL or DATABASE_URL is required for database tests');
+    if (!databaseUrl) throw new Error('TEST_DATABASE_URL is required for database tests');
     await prisma.$connect();
   });
 
