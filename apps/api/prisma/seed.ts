@@ -11,7 +11,11 @@ import {
 } from '@prisma/client';
 
 const prisma = new PrismaClient();
-const demoPassword = process.env.DEMO_SEED_PASSWORD ?? 'ServiceDesk-Demo-Only-2026!';
+const configuredDemoPassword = process.env.DEMO_SEED_PASSWORD;
+if (!configuredDemoPassword) {
+  throw new Error('DEMO_SEED_PASSWORD must be set before running the seed');
+}
+const demoPassword: string = configuredDemoPassword;
 const baseline = new Date('2026-12-23T12:00:00.000Z');
 
 const staffFixtures = [
