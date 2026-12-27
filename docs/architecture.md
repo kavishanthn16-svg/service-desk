@@ -1,36 +1,61 @@
-# ServiceDesk architecture
+# Architecture
 
-## Current boundary
+ServiceDesk is a modular monolith in an npm workspace. The frontend and API are separate applications in the repository, while the backend keeps authentication, customers, locations and request lifecycle rules in one transaction-aware NestJS process.
 
-ServiceDesk is a modular monolith delivered as two npm workspaces. `apps/web` owns presentation, routing, API query state and accessible interaction states. `apps/api` owns HTTP configuration, validation, safe errors, database access and future business modules. The API currently exposes process liveness at `GET /health` and database readiness at `GET /health/ready`; it does not yet expose authenticated business CRUD.
+## Repository structure
+
+```text
+apps/
+  api/       NestJS modules, Prisma schema, migrations and seed
+  web/       React routes, auth provider and responsive screens
+scripts/     Prisma wrappers, test setup and guarded demo reset
+tests/e2e/   Playwright browser workflows
+docs/        technical and assessment evidence
+```
+
+## Runtime architecture
 
 ```mermaid
 flowchart LR
-  Browser[React web app] -->|HTTP JSON + credentials| API[NestJS API]
-  API --> Health[Health module]
-  Health --> Ready[Prisma readiness query]
-  Ready --> PostgreSQL[(PostgreSQL)]
-  API -. planned .-> Auth[Auth and RBAC modules]
-  API -. planned .-> Domain[Customers and requests modules]
-  Domain -. planned .-> Prisma[Prisma ORM]
+  Browser[Browser] --> Web[React + TypeScript + Vite]
+  Web -->|JSON, cookie credentials, CSRF| API[NestJS REST API]
+  API --> Auth[Auth module]
+  API --> Customers[Customers module]
+  API --> Locations[Locations module]
+  API --> Requests[Requests module]
+  Requests --> SLA[SlaService + DemoClock]
+  Auth --> Prisma[PrismaService]
+  Customers --> Prisma
+  Locations --> Prisma
+  Requests --> Prisma
+  Prisma --> DB[(PostgreSQL 18)]
 ```
 
-## Planned modules
+The browser sends credentials with API requests. The API validates DTOs, trusted origin and CSRF headers, resolves the current session and applies role and ownership checks before a service performs a mutation. Prisma transactions group related writes such as request creation plus its `CREATED` event, or a lifecycle transition plus its event.
 
-- `config`: validated environment configuration and safe defaults.
-- `health`: separate liveness and database readiness checks; readiness executes a minimal `SELECT 1` through Prisma.
-- `database`: global Prisma client lifecycle and the migration-backed relational model.
-- `auth`: planned HTTP-only cookie sessions, role guards and current staff identity.
-- `customers`: planned customer, contact and service-location ownership rules.
-- `requests`: planned intake, idempotent client request IDs and lifecycle transitions.
-- `queue`: planned filtered, paginated request views and controllable-clock SLA labels.
+## Design decisions
 
-## Business design carried forward
+- React and TypeScript provide typed browser state, accessible components and a small surface for the assessment UI.
+- NestJS keeps controllers, guards, DTOs and domain services explicit and testable in one modular process.
+- PostgreSQL supplies durable constraints, sequences, foreign keys and transaction isolation rather than relying only on HTTP validation.
+- Prisma provides typed access to the migration-backed schema and a controlled lifecycle for the database client.
+- A modular monolith keeps cross-entity lifecycle changes atomic without the operational overhead of separate services.
+- Optimistic version checks prevent stale lifecycle mutations from overwriting newer state.
+- `SlaService` receives an injected clock. The local-only `DemoClock` can evaluate before, exactly at or after a stored deadline without changing persisted timestamps.
+- Overdue state is calculated dynamically from `dueAt` and one authoritative evaluation instant rather than stored as a mutable flag.
 
-The persistence model includes Customer, Contact, ServiceLocation, User, ServiceRequest and RequestEvent. Requests store immutable references, client request IDs, payload fingerprints, version numbers, UTC creation/due timestamps, resolution data and chronological events. Ownership is enforced with composite foreign keys; request state invariants, non-blank values, due-time ordering and one-primary-contact-per-customer are enforced in PostgreSQL. Request writes and events will be committed atomically through Prisma transactions. The SLA policy is urgent 4 hours, normal 24 hours and low 72 hours from creation; open work becomes overdue only after the due instant.
+## Authentication and authorization
 
-Authentication will use HTTP-only cookies. NestJS guards will enforce the permission matrix server-side: intake staff create and triage, coordinators assign and close, and assigned technicians record progress and resolve. UI visibility will follow those permissions but will never replace API enforcement.
+`GET /auth/csrf` issues the non-HttpOnly CSRF cookie and token. Login creates a signed JWT transport cookie and a hashed `AuthSession` row. Every authenticated request checks the JWT, session expiry/revocation and current user activity. The global role guard handles route roles; domain services additionally scope technicians to assigned requests and verify customer/location ownership. Logout revokes the server-side session.
 
-## Technology decisions
+## Request mutation flow
 
-React and Vite provide a small, fast browser application suited to a local assessment. NestJS supplies modular structure, dependency injection, guards, pipes and Swagger integration for a maintainable API. TypeScript strict mode catches missing and unsafe assumptions early across both workspaces. PostgreSQL and Prisma provide relational integrity, transactions and explicit migrations. npm workspaces keep one lockfile and one reproducible install while preserving deployable application boundaries.
+1. The controller applies authentication, role metadata and DTO validation.
+2. The service loads the current row and checks ownership, lifecycle state and optimistic `version`.
+3. Prisma performs the state change and event insert in one transaction.
+4. A zero-row versioned update becomes a conflict rather than a partial write.
+5. Reads return the request with chronological events and server-calculated SLA state.
+
+## Test isolation
+
+The development service uses `localhost:5434`; the test service uses `localhost:5435` and `TEST_DATABASE_URL`. Integration and acceptance setup resets only the explicitly named `service_desk_test` database before applying migrations and seeding it. No test command falls back to the development URL unless the caller explicitly overrides the environment.

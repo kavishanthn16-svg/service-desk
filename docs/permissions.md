@@ -1,19 +1,21 @@
-# ServiceDesk permissions foundation
+# Permission matrix
 
-The current staff roles are `INTAKE`, `COORDINATOR` and `TECHNICIAN`, stored as a PostgreSQL enum and refreshed from the database on each authenticated request. Customer operations are now enforced by the existing server-side role guards.
+Permissions are enforced by NestJS route guards and domain-service ownership checks. Frontend navigation is only a usability layer.
 
-| Role        | Stage 03 access                      | Planned Stage 04 scope                        |
-| ----------- | ------------------------------------ | --------------------------------------------- |
-| INTAKE      | Authenticated shell and session APIs | Create, read, update and deactivate customers |
-| COORDINATOR | Authenticated shell and session APIs | Read customer directory and details           |
-| TECHNICIAN  | Authenticated shell and session APIs | No unrestricted customer directory            |
+| Capability                           | Intake | Coordinator          | Technician        |
+| ------------------------------------ | ------ | -------------------- | ----------------- |
+| Create/update/deactivate customers   | Yes    | No                   | No                |
+| Read customer directory/details      | Yes    | Yes                  | No                |
+| Create/read customer-owned locations | Yes    | Read                 | No                |
+| Create requests                      | Yes    | No                   | No                |
+| Correct NEW/TRIAGED requests         | Yes    | No                   | No                |
+| Triage                               | Yes    | No                   | No                |
+| View office queue                    | Yes    | Yes                  | No                |
+| View assigned work                   | No     | No                   | Own assigned work |
+| Assign/reassign technicians          | No     | Yes                  | No                |
+| Record progress                      | No     | No                   | Own assigned work |
+| Resolve                              | No     | No                   | Own assigned work |
+| Close resolved work                  | No     | Yes                  | No                |
+| SLA demonstration controls           | No     | Yes, local demo only | No                |
 
-Permission decisions must be server-side. Frontend role-aware navigation is a usability layer only and must never be treated as authorization.
-
-## Service queue
-
-Queue authorization is applied before search, aggregation and pagination. Intake
-and coordinators see the office queue; technicians see only requests assigned
-to their own user ID, including counts and overdue totals. SLA demonstration
-controls are coordinator-only and unavailable unless explicitly enabled in a
-non-production local process.
+Technicians are scoped to their own assigned request IDs before search, counts, pagination, details and events. Reassignment removes the previous technician's access. The API returns safe user projections and never exposes password hashes or session tokens. See [request lifecycle](request-lifecycle.md) and [security/concurrency](security-concurrency.md).
