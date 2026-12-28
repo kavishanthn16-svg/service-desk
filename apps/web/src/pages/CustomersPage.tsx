@@ -52,9 +52,9 @@ export function CustomersPage() {
           Add customer
         </Link>
       </div>
-      <section className="ui-card p-4">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <label className="relative flex-1 text-sm font-medium text-slate-700">
+      <section className="ui-card p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end">
+          <label className="relative min-w-0 text-sm font-medium text-slate-700">
             Search
             <Search
               className="absolute left-3 top-10 text-slate-400"
@@ -78,7 +78,7 @@ export function CustomersPage() {
               </button>
             )}
           </label>
-          <label className="w-full text-sm font-medium text-slate-700 sm:w-44">
+          <label className="w-full text-sm font-medium text-slate-700">
             Status
             <select
               value={status}
@@ -111,14 +111,14 @@ export function CustomersPage() {
       {customers.isSuccess && (
         <div className="ui-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-[720px] divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-[720px] w-full table-fixed divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Primary contact</th>
-                  <th className="px-5 py-3">Locations</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3" />
+                  <th className="w-[31%] px-5 py-3">Customer</th>
+                  <th className="w-[39%] px-5 py-3">Primary contact</th>
+                  <th className="w-[12%] px-5 py-3">Locations</th>
+                  <th className="w-[13%] px-5 py-3">Status</th>
+                  <th className="w-[5%] px-5 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

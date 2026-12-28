@@ -93,7 +93,7 @@ export function CustomerDetailsPage() {
           </p>
         )}
       </div>
-      <section className="grid gap-5 md:grid-cols-2">
+      <section className="grid items-start gap-5 md:grid-cols-[minmax(15rem,0.72fr)_minmax(0,1.28fr)]">
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="font-semibold">Primary contact</h2>
           <dl className="mt-4 space-y-3 text-sm">
@@ -161,17 +161,19 @@ export function CustomerDetailsPage() {
                 value={location.contactPhone}
                 onChange={(value) => setField('contactPhone', value)}
               />
-              <Button
-                type="button"
-                className="bg-slate-200 text-slate-800 hover:bg-slate-300"
-                onClick={closeLocationForm}
-                disabled={locationMutation.isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={locationMutation.isPending}>
-                {locationMutation.isPending ? 'Saving…' : 'Save location'}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
+                <Button
+                  type="button"
+                  className="bg-slate-200 text-slate-800 hover:bg-slate-300"
+                  onClick={closeLocationForm}
+                  disabled={locationMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={locationMutation.isPending}>
+                  {locationMutation.isPending ? 'Saving…' : 'Save location'}
+                </Button>
+              </div>
               {locationMutation.isError && (
                 <p className="text-sm text-red-700" role="alert">
                   {locationMutation.error instanceof Error

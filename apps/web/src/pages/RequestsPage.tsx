@@ -154,7 +154,7 @@ export function RequestsPage() {
         />
       )}
       <section className="ui-card p-4">
-        <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_150px_150px_150px_auto]">
+        <div className="grid items-end gap-3 md:grid-cols-[minmax(260px,1fr)_repeat(3,minmax(130px,150px))_auto]">
           <label className="relative block">
             <span className="sr-only">Search requests</span>
             <Search className="absolute left-3 top-2.5 text-slate-400" size={17} />
@@ -227,17 +227,17 @@ export function RequestsPage() {
       {requests.data && (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="min-w-[900px] w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-[900px] w-full table-fixed divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Request</th>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Location</th>
-                  <th className="px-5 py-3">Priority</th>
-                  <th className="px-5 py-3">Technician</th>
-                  <th className="px-5 py-3">Due</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3" />
+                  <th className="w-[20%] px-5 py-3">Request</th>
+                  <th className="w-[16%] px-5 py-3">Customer</th>
+                  <th className="w-[17%] px-5 py-3">Location</th>
+                  <th className="w-[10%] px-5 py-3">Priority</th>
+                  <th className="w-[14%] px-5 py-3">Technician</th>
+                  <th className="w-[13%] px-5 py-3">Due</th>
+                  <th className="w-[8%] px-5 py-3">Status</th>
+                  <th className="w-[2%] px-5 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -69,7 +69,7 @@ export function RequestFormPage() {
     priority !== 'NORMAL',
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <UnsavedChangesGuard isDirty={isDirty && !mutation.isSuccess} />
       <div>
         <Link className="text-sm text-blue-700 hover:underline" to="/requests">
@@ -87,7 +87,7 @@ export function RequestFormPage() {
       )}
       <form
         onSubmit={submit}
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
       >
         <label className="block text-sm font-medium">
           Customer

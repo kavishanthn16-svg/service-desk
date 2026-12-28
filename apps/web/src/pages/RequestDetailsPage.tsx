@@ -143,14 +143,14 @@ export function RequestDetailsPage() {
             ? `Resolve ${item.reference} using the resolution notes you entered?`
             : `Close ${item.reference}? It will become read-only. The assigned technician is ${item.assignedTechnician?.fullName ?? 'not assigned'} and the resolution notes will be retained.`;
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <Link className="text-sm text-blue-700 hover:underline" to="/requests">
         ← Requests
       </Link>
       <div>
         <p className="text-sm text-slate-500">{item.reference}</p>
         <h1 className="mt-2 text-3xl font-semibold">{item.title ?? 'Service request'}</h1>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
             {item.status}
           </span>
@@ -162,7 +162,7 @@ export function RequestDetailsPage() {
           </span>
         </div>
         {user?.role === 'INTAKE' && (item.status === 'NEW' || item.status === 'TRIAGED') && (
-          <div className="mt-4 flex gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link
               className="rounded-md bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
               to={`/requests/${id}/edit`}
@@ -295,7 +295,7 @@ export function RequestDetailsPage() {
         )}
       </div>
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <dl className="grid gap-5 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-slate-500">Customer</dt>
             <dd>{item.customer?.name}</dd>
