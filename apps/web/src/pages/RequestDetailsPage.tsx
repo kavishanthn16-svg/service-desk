@@ -10,6 +10,8 @@ import {
 import { useState } from 'react';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/toast';
 import {
   CheckCircle2,
   LockKeyhole,
@@ -67,6 +69,10 @@ export function RequestDetailsPage() {
   const client = useQueryClient();
   const [technicianId, setTechnicianId] = useState('');
   const [workNote, setWorkNote] = useState('');
+  const [confirmAction, setConfirmAction] = useState<
+    'TRIAGE' | 'ASSIGN' | 'REASSIGN' | 'RESOLVE' | 'CLOSE' | null
+  >(null);
+  const notify = useToast();
   const request = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
   const history = useQuery({
     queryKey: ['request-events', id],
@@ -78,6 +84,7 @@ export function RequestDetailsPage() {
     onSuccess: (data) => {
       client.setQueryData(['request', id], data);
       void client.invalidateQueries({ queryKey: ['requests'] });
+      notify('Request triaged successfully.');
     },
   });
   const technicians = useQuery({
@@ -97,14 +104,24 @@ export function RequestDetailsPage() {
     onSuccess: (data) => {
       client.setQueryData(['request', id], data);
       void client.invalidateQueries({ queryKey: ['requests'] });
+      notify(
+        `${request.data?.status === 'TRIAGED' ? 'Technician assigned' : 'Technician reassigned'} successfully.`,
+      );
     },
   });
   const workMutation = useMutation({
     mutationFn: (input: Parameters<typeof applyRequestAction>[1]) => applyRequestAction(id, input),
-    onSuccess: (data) => {
+    onSuccess: (data, input) => {
       client.setQueryData(['request', id], data);
       setWorkNote('');
       void client.invalidateQueries({ queryKey: ['requests'] });
+      notify(
+        input.action === 'PROGRESS'
+          ? 'Progress update added successfully.'
+          : input.action === 'RESOLVE'
+            ? 'Request resolved successfully.'
+            : 'Request closed successfully.',
+      );
     },
   });
   if (request.isPending) return <div>Loading request…</div>;
@@ -114,6 +131,17 @@ export function RequestDetailsPage() {
     );
   const item = request.data;
   const events = history.data ?? item.events ?? [];
+  const selectedTechnician = technicians.data?.find((technician) => technician.id === technicianId);
+  const confirmDescription =
+    confirmAction === 'TRIAGE'
+      ? `${item.reference} will become available for technician assignment.`
+      : confirmAction === 'ASSIGN'
+        ? `Assign ${item.reference} to ${selectedTechnician?.fullName ?? 'the selected technician'}? Priority: ${item.priority}. Due: ${new Date(item.dueAt).toLocaleString()}.`
+        : confirmAction === 'REASSIGN'
+          ? `Reassign ${item.reference} from ${item.assignedTechnician?.fullName ?? 'the current technician'} to ${selectedTechnician?.fullName ?? 'the selected technician'}?`
+          : confirmAction === 'RESOLVE'
+            ? `Resolve ${item.reference} using the resolution notes you entered?`
+            : `Close ${item.reference}? It will become read-only. The assigned technician is ${item.assignedTechnician?.fullName ?? 'not assigned'} and the resolution notes will be retained.`;
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link className="text-sm text-blue-700 hover:underline" to="/requests">
@@ -145,7 +173,7 @@ export function RequestDetailsPage() {
               <Button
                 disabled={triage.isPending}
                 onClick={() => {
-                  if (window.confirm(`Triage ${item.reference}?`)) triage.mutate();
+                  setConfirmAction('TRIAGE');
                 }}
               >
                 {triage.isPending ? 'Triaging…' : 'Triage request'}
@@ -183,7 +211,9 @@ export function RequestDetailsPage() {
                 </select>
                 <Button
                   disabled={!technicianId || assignment.isPending || technicians.isPending}
-                  onClick={() => assignment.mutate()}
+                  onClick={() =>
+                    setConfirmAction(item.status === 'TRIAGED' ? 'ASSIGN' : 'REASSIGN')
+                  }
                 >
                   {assignment.isPending
                     ? 'Saving…'
@@ -238,13 +268,7 @@ export function RequestDetailsPage() {
                 <Button
                   disabled={!workNote.trim() || workMutation.isPending}
                   className="bg-emerald-600 hover:bg-emerald-700"
-                  onClick={() =>
-                    workMutation.mutate({
-                      action: 'RESOLVE',
-                      version: item.version,
-                      resolutionNotes: workNote,
-                    })
-                  }
+                  onClick={() => setConfirmAction('RESOLVE')}
                 >
                   Resolve request
                 </Button>
@@ -263,10 +287,7 @@ export function RequestDetailsPage() {
             <Button
               className="mt-3 bg-slate-700 hover:bg-slate-800"
               disabled={workMutation.isPending}
-              onClick={() => {
-                if (window.confirm(`Close ${item.reference}?`))
-                  workMutation.mutate({ action: 'CLOSE', version: item.version });
-              }}
+              onClick={() => setConfirmAction('CLOSE')}
             >
               Close request
             </Button>
@@ -362,6 +383,47 @@ export function RequestDetailsPage() {
           </ol>
         )}
       </section>
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={
+          confirmAction === 'TRIAGE'
+            ? 'Triage request?'
+            : confirmAction === 'ASSIGN'
+              ? 'Assign technician?'
+              : confirmAction === 'REASSIGN'
+                ? 'Reassign technician?'
+                : confirmAction === 'RESOLVE'
+                  ? 'Resolve request?'
+                  : 'Close request?'
+        }
+        description={confirmDescription}
+        confirmLabel={
+          confirmAction === 'TRIAGE'
+            ? 'Triage request'
+            : confirmAction === 'ASSIGN'
+              ? 'Assign technician'
+              : confirmAction === 'REASSIGN'
+                ? 'Reassign technician'
+                : confirmAction === 'RESOLVE'
+                  ? 'Resolve request'
+                  : 'Close request'
+        }
+        pending={triage.isPending || assignment.isPending || workMutation.isPending}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          if (confirmAction === 'TRIAGE') triage.mutate();
+          if (confirmAction === 'ASSIGN' || confirmAction === 'REASSIGN') assignment.mutate();
+          if (confirmAction === 'RESOLVE')
+            workMutation.mutate({
+              action: 'RESOLVE',
+              version: item.version,
+              resolutionNotes: workNote,
+            });
+          if (confirmAction === 'CLOSE')
+            workMutation.mutate({ action: 'CLOSE', version: item.version });
+          setConfirmAction(null);
+        }}
+      />
     </div>
   );
 }

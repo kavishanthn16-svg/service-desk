@@ -235,6 +235,8 @@ test.describe('Stage 15 UI workflow coverage', () => {
   test('UI19 sign out returns to login', async ({ page }) => {
     await signIn(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await page.locator('[role="dialog"] button').filter({ hasText: 'Log out' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 

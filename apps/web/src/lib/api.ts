@@ -17,11 +17,19 @@ export class ApiError extends Error {
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...init,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'Unable to connect to the server. Please check your connection and try again.',
+    );
+  }
   if (!response.ok) {
     let message = `API returned HTTP ${response.status}`;
     let details: Record<string, unknown> | undefined;
@@ -31,7 +39,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* keep status message */
     }
-    throw new ApiError(response.status, message, details);
+    const friendly =
+      response.status === 401
+        ? 'Your session has expired. Please sign in again.'
+        : response.status === 403
+          ? 'You do not have permission to perform this action.'
+          : response.status === 404
+            ? 'The requested record could not be found.'
+            : response.status >= 500
+              ? 'Something went wrong. Please try again.'
+              : message;
+    throw new ApiError(response.status, friendly, details);
   }
   return response.json() as Promise<T>;
 }

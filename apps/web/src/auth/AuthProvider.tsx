@@ -12,6 +12,7 @@ type AuthContextValue = {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  isLoggingOut: boolean;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -30,7 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const logoutMutation = useMutation({
     mutationFn: logoutRequest,
-    onSuccess: () => client.setQueryData(['auth', 'me'], null),
+    onSuccess: () => {
+      client.clear();
+      client.setQueryData(['auth', 'me'], null);
+    },
   });
   return (
     <AuthContext.Provider
@@ -43,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout: async () => {
           await logoutMutation.mutateAsync();
         },
+        isLoggingOut: logoutMutation.isPending,
       }}
     >
       {children}

@@ -1,15 +1,40 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { getCustomers, type CustomerStatus } from '@/lib/api';
 
 export function CustomersPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<CustomerStatus | ''>('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const querySearch = searchParams.get('q') ?? '';
+  const page = Number(searchParams.get('page') ?? 1);
+  const pageSize = Number(searchParams.get('pageSize') ?? 10);
   const customers = useQuery({
-    queryKey: ['customers', search, status],
-    queryFn: () => getCustomers({ search, status: status || undefined }),
+    queryKey: ['customers', querySearch, status, page, pageSize],
+    queryFn: () =>
+      getCustomers({ search: querySearch, status: status || undefined, page, pageSize }),
   });
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (search.trim()) next.set('q', search.trim());
+      else next.delete('q');
+      next.set('page', '1');
+      if (next.toString() !== searchParams.toString()) setSearchParams(next);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, searchParams, setSearchParams]);
+  const updatePage = (nextPage: number) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('page', String(nextPage));
+    setSearchParams(next);
+  };
+  const clearSearch = () => {
+    setSearch('');
+    updatePage(1);
+  };
   return (
     <div className="ui-page max-w-6xl">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -29,20 +54,38 @@ export function CustomersPage() {
       </div>
       <section className="ui-card p-4">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <label className="flex-1 text-sm font-medium text-slate-700">
+          <label className="relative flex-1 text-sm font-medium text-slate-700">
             Search
+            <Search
+              className="absolute left-3 top-10 text-slate-400"
+              size={16}
+              aria-hidden="true"
+            />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Reference, name, email or phone"
-              className="ui-input"
+              className="ui-input pl-9 pr-9"
             />
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear customer search"
+                className="absolute right-3 top-10 text-slate-400 hover:text-slate-700"
+                onClick={clearSearch}
+              >
+                <X size={16} />
+              </button>
+            )}
           </label>
           <label className="w-full text-sm font-medium text-slate-700 sm:w-44">
             Status
             <select
               value={status}
-              onChange={(event) => setStatus(event.target.value as CustomerStatus | '')}
+              onChange={(event) => {
+                setStatus(event.target.value as CustomerStatus | '');
+                updatePage(1);
+              }}
               className="ui-input"
             >
               <option value="">All statuses</option>
@@ -125,6 +168,33 @@ export function CustomersPage() {
               No customers match the current filters.
             </div>
           )}
+          <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Showing {customers.data.items.length ? (page - 1) * pageSize + 1 : 0}–
+              {Math.min(page * pageSize, customers.data.total)} of {customers.data.total} customers
+            </span>
+            <div className="flex items-center gap-3">
+              <button
+                aria-label="Previous customer page"
+                disabled={page <= 1}
+                onClick={() => updatePage(page - 1)}
+                className="rounded border p-1.5 disabled:opacity-40"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span>
+                Page {page} of {Math.max(customers.data.totalPages, 1)}
+              </span>
+              <button
+                aria-label="Next customer page"
+                disabled={page >= customers.data.totalPages}
+                onClick={() => updatePage(page + 1)}
+                className="rounded border p-1.5 disabled:opacity-40"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

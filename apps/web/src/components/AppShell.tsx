@@ -1,7 +1,18 @@
-import { Activity, ClipboardList, LayoutDashboard, Menu, Settings, Users, X } from 'lucide-react';
+import {
+  Activity,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Users,
+  X,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/toast';
 
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard, current: true },
@@ -11,9 +22,27 @@ const navigation = [
 
 type AppShellProps = { children?: ReactNode };
 export function AppShell({ children }: AppShellProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
+  const notify = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function confirmLogout() {
+    setLogoutError('');
+    try {
+      await logout();
+      setLogoutOpen(false);
+      notify('You have been logged out successfully.');
+      navigate('/login', { replace: true });
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : 'Unable to log out. Please try again.',
+      );
+    }
+  }
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
       <header className="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 shadow-[0_1px_12px_rgb(15_23_42_/_0.04)] backdrop-blur lg:px-8">
@@ -40,13 +69,36 @@ export function AppShell({ children }: AppShellProps) {
             <p className="font-medium text-slate-700">{user?.fullName}</p>
             <p className="text-xs uppercase tracking-wide text-slate-400">{user?.role}</p>
           </div>
-          <button
-            onClick={() => void logout()}
-            className="h-9 w-9 rounded-full bg-blue-50 text-center text-xs font-bold text-blue-700 ring-4 ring-slate-50"
-            aria-label="Sign out"
-          >
-            {user?.fullName.slice(0, 2).toUpperCase()}
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setAccountOpen((current) => !current)}
+              className="grid h-9 w-9 place-items-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 ring-4 ring-slate-50"
+              aria-label="Sign out"
+              aria-expanded={accountOpen}
+            >
+              {user?.fullName.slice(0, 2).toUpperCase()}
+            </button>
+            {accountOpen && (
+              <div className="absolute right-0 top-12 z-40 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                <div className="border-b border-slate-100 px-2 pb-3">
+                  <p className="font-semibold text-slate-900">{user?.fullName}</p>
+                  <p className="mt-1 truncate text-xs text-slate-500">{user?.email}</p>
+                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
+                    {user?.role}
+                  </p>
+                </div>
+                <button
+                  className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={() => {
+                    setAccountOpen(false);
+                    setLogoutOpen(true);
+                  }}
+                >
+                  <LogOut size={16} /> Log out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <div className="flex min-h-[calc(100vh-4.5rem)]">
@@ -110,6 +162,28 @@ export function AppShell({ children }: AppShellProps) {
         </aside>
         <main className="min-w-0 flex-1 p-4 sm:p-7 lg:p-9">{children ?? <Outlet />}</main>
       </div>
+      <ConfirmDialog
+        open={logoutOpen}
+        title="Log out of ServiceDesk?"
+        description="Are you sure you want to log out of your account? Any unsaved form changes will remain protected until you choose an action."
+        confirmLabel="Log out"
+        onCancel={() => {
+          if (!isLoggingOut) {
+            setLogoutError('');
+            setLogoutOpen(false);
+          }
+        }}
+        onConfirm={() => void confirmLogout()}
+        pending={isLoggingOut}
+      />
+      {logoutError && logoutOpen && (
+        <div
+          className="fixed bottom-4 left-4 z-[61] max-w-sm rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 shadow-xl"
+          role="alert"
+        >
+          {logoutError}
+        </div>
+      )}
     </div>
   );
 }

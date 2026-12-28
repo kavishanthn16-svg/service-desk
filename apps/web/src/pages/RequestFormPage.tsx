@@ -10,6 +10,8 @@ import {
   type RequestInput,
 } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { UnsavedChangesGuard } from '@/components/UnsavedChangesGuard';
+import { useToast } from '@/components/ui/toast';
 
 export function RequestFormPage() {
   const [customerId, setCustomerId] = useState('');
@@ -22,6 +24,7 @@ export function RequestFormPage() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const notify = useToast();
   const customers = useQuery({
     queryKey: ['customers', 'active-for-request'],
     queryFn: () => getCustomers({ status: 'ACTIVE', pageSize: 100 }),
@@ -38,6 +41,7 @@ export function RequestFormPage() {
     mutationFn: (input: RequestInput) => createRequest(input),
     onSuccess: async (request) => {
       await queryClient.invalidateQueries({ queryKey: ['requests'] });
+      notify(`Service request ${request.reference} created successfully.`);
       navigate(`/requests/${request.id}`);
     },
     onError: (cause) =>
@@ -56,8 +60,17 @@ export function RequestFormPage() {
       clientRequestId,
     });
   };
+  const isDirty = Boolean(
+    customerId ||
+    locationId ||
+    category !== 'Repair' ||
+    title ||
+    description ||
+    priority !== 'NORMAL',
+  );
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <UnsavedChangesGuard isDirty={isDirty && !mutation.isSuccess} />
       <div>
         <Link className="text-sm text-blue-700 hover:underline" to="/requests">
           ← Requests
@@ -91,6 +104,14 @@ export function RequestFormPage() {
               </option>
             ))}
           </select>
+          {customers.isPending && (
+            <p className="mt-1 text-xs text-slate-500">Loading active customers…</p>
+          )}
+          {customers.isError && (
+            <p className="mt-1 text-sm text-red-700">
+              Customers could not be loaded. Refresh and try again.
+            </p>
+          )}
         </label>
         <label className="block text-sm font-medium">
           Service location
@@ -108,6 +129,12 @@ export function RequestFormPage() {
               </option>
             ))}
           </select>
+          {locations.isPending && (
+            <p className="mt-1 text-xs text-slate-500">Loading service locations…</p>
+          )}
+          {customerId && locations.isSuccess && locations.data.length === 0 && (
+            <p className="mt-1 text-sm text-amber-700">This customer has no service locations.</p>
+          )}
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Category" value={category} onChange={setCategory} />
@@ -120,8 +147,10 @@ export function RequestFormPage() {
             minLength={1}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
+            maxLength={10000}
             className="mt-1 min-h-32 w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
           />
+          <p className="text-right text-xs text-slate-500">{description.length}/10,000</p>
         </label>
         <label className="block text-sm font-medium">
           Priority
