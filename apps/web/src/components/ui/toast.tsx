@@ -22,7 +22,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-xl"
+            className="menu-enter flex items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-800 shadow-xl"
           >
             <CheckCircle2
               className="mt-0.5 shrink-0 text-emerald-600"

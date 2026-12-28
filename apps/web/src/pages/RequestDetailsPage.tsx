@@ -294,7 +294,7 @@ export function RequestDetailsPage() {
           </div>
         )}
       </div>
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="motion-reveal is-visible rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <dl className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-slate-500">Customer</dt>
@@ -323,7 +323,7 @@ export function RequestDetailsPage() {
         )}
       </section>
       <section
-        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="motion-reveal is-visible rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
         aria-labelledby="activity-heading"
       >
         <div className="flex items-center justify-between gap-3">
@@ -347,7 +347,7 @@ export function RequestDetailsPage() {
           <p className="mt-4 text-sm text-slate-500">No activity recorded yet.</p>
         )}
         {events.length > 0 && (
-          <ol className="mt-5 space-y-5">
+          <ol className="timeline-list mt-5 space-y-5">
             {events.map((event) => {
               const Icon = eventIcon(event.type);
               return (

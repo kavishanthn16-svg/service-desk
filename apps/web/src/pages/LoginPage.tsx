@@ -37,7 +37,7 @@ export function LoginPage() {
     <main className="grid min-h-screen bg-white lg:grid-cols-[1.12fr_0.88fr]">
       <section className="relative hidden min-h-screen overflow-hidden bg-[#081c33] p-10 text-white lg:flex lg:flex-col lg:justify-between">
         <div
-          className="absolute inset-0 bg-[linear-gradient(90deg,rgb(4_19_36_/_0.92),rgb(11_72_141_/_0.56),rgb(7_27_53_/_0.2)),url('/images/login-technician.png')] bg-cover bg-center"
+          className="image-enter absolute inset-0 bg-[linear-gradient(90deg,rgb(4_19_36_/_0.92),rgb(11_72_141_/_0.56),rgb(7_27_53_/_0.2)),url('/images/login-technician.png')] bg-cover bg-center"
           aria-hidden="true"
         />
         <div
@@ -85,7 +85,7 @@ export function LoginPage() {
           </div>
           <form
             onSubmit={submit}
-            className="space-y-5 rounded-3xl border border-[#dfeaf5] bg-white p-6 shadow-[0_24px_70px_rgb(16_42_67_/_0.1)] sm:p-8"
+            className="motion-stagger space-y-5 rounded-3xl border border-[#dfeaf5] bg-white p-6 shadow-[0_24px_70px_rgb(16_42_67_/_0.1)] sm:p-8"
           >
             <div className="block text-sm font-semibold text-[#52667a]">
               <label htmlFor="work-email">Work email</label>

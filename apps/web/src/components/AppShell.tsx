@@ -8,7 +8,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -30,6 +30,15 @@ export function AppShell({ children }: AppShellProps) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const navRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [indicator, setIndicator] = useState({ top: 0, height: 0 });
+  useLayoutEffect(() => {
+    const active = Object.values(itemRefs.current).find((item) => item?.dataset.current === 'true');
+    if (active && navRef.current) {
+      setIndicator({ top: active.offsetTop, height: active.offsetHeight });
+    }
+  }, [location.pathname, open]);
   async function confirmLogout() {
     setLogoutError('');
     try {
@@ -81,7 +90,7 @@ export function AppShell({ children }: AppShellProps) {
               {user?.fullName.slice(0, 2).toUpperCase()}
             </button>
             {accountOpen && (
-              <div className="absolute right-0 top-12 z-40 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+              <div className="menu-enter absolute right-0 top-12 z-40 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
                 <div className="border-b border-slate-100 px-2 pb-3">
                   <p className="font-semibold text-slate-900">{user?.fullName}</p>
                   <p className="mt-1 truncate text-xs text-slate-500">{user?.email}</p>
@@ -122,7 +131,12 @@ export function AppShell({ children }: AppShellProps) {
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Workspace
           </p>
-          <nav className="space-y-1">
+          <nav ref={navRef} className="relative space-y-1">
+            <span
+              className="pointer-events-none absolute left-0 z-10 w-1 rounded-r-full bg-blue-600 transition-[top,height] duration-300 ease-out"
+              style={{ top: indicator.top, height: indicator.height }}
+              aria-hidden="true"
+            />
             {navigation.map(({ label, icon: Icon }) => {
               const href =
                 label === 'Customers'
@@ -140,7 +154,11 @@ export function AppShell({ children }: AppShellProps) {
                 <Link
                   key={label}
                   to={href}
-                  className={`group flex items-center gap-3 rounded-xl border-l-2 px-3 py-3 text-sm font-semibold transition ${current ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm shadow-blue-100' : 'border-transparent text-[#52667a] hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700'}`}
+                  ref={(element) => {
+                    itemRefs.current[label] = element;
+                  }}
+                  data-current={current}
+                  className={`group flex items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-3 text-sm font-semibold transition ${current ? 'bg-blue-50 text-blue-700 shadow-sm shadow-blue-100' : 'text-[#52667a] hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700'}`}
                   onClick={() => setOpen(false)}
                 >
                   <Icon size={18} />
@@ -162,7 +180,11 @@ export function AppShell({ children }: AppShellProps) {
             </a>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-7 lg:p-9">{children ?? <Outlet />}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-7 lg:p-9">
+          <div key={location.pathname} className="page-transition">
+            {children ?? <Outlet />}
+          </div>
+        </main>
       </div>
       <ConfirmDialog
         open={logoutOpen}
