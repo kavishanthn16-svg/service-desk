@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, createCustomer, type CustomerInput } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { UnsavedChangesGuard } from '@/components/UnsavedChangesGuard';
+import { useToast } from '@/components/ui/toast';
 
 const initial: CustomerInput = { name: '', contactName: '', email: '', phone: '' };
 export function CustomerFormPage() {
@@ -10,10 +12,12 @@ export function CustomerFormPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const notify = useToast();
   const mutation = useMutation({
     mutationFn: createCustomer,
     onSuccess: async (customer) => {
       await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      notify(`Customer ${customer.reference} created successfully.`);
       navigate(`/customers/${customer.id}`);
     },
     onError: (cause) =>
@@ -36,8 +40,10 @@ export function CustomerFormPage() {
         reviewedContactFingerprint: fingerprint,
       });
   };
+  const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form]);
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <UnsavedChangesGuard isDirty={isDirty && !mutation.isSuccess} />
       <div>
         <Link className="text-sm text-blue-700 hover:underline" to="/customers">
           ← Customers
@@ -96,12 +102,15 @@ export function CustomerFormPage() {
           <Field
             label="Email"
             type="email"
+            autoComplete="email"
             value={form.email}
             onChange={(value) => update('email', value)}
             required
           />
           <Field
             label="Phone"
+            type="tel"
+            autoComplete="tel"
             value={form.phone}
             onChange={(value) => update('phone', value)}
             placeholder="+94770000000"
@@ -133,6 +142,7 @@ function Field({
   type = 'text',
   placeholder,
   required,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -140,6 +150,7 @@ function Field({
   type?: string;
   placeholder?: string;
   required?: boolean;
+  autoComplete?: string;
 }) {
   return (
     <label className="block text-sm font-medium text-slate-700">
@@ -149,6 +160,7 @@ function Field({
         type={type}
         value={value}
         placeholder={placeholder}
+        autoComplete={autoComplete}
         onChange={(event) => onChange(event.target.value)}
         className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-normal outline-none focus:border-blue-500"
       />

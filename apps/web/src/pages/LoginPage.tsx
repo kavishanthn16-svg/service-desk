@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Activity, ArrowRight, LockKeyhole } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
+import { ApiError } from '@/lib/api';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -20,7 +21,8 @@ export function LoginPage() {
       navigate((location.state as { from?: string } | null)?.from ?? '/', { replace: true });
     } catch (cause) {
       setError(
-        cause instanceof Error && cause.message === 'Invalid credentials'
+        (cause instanceof ApiError && cause.status === 401) ||
+          (cause instanceof Error && cause.message === 'Invalid credentials')
           ? 'The email or password is incorrect.'
           : 'Unable to sign in right now. Please try again.',
       );

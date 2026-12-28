@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { createLocation, getCustomer, setCustomerStatus, type LocationInput } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { UnsavedChangesGuard } from '@/components/UnsavedChangesGuard';
+import { useToast } from '@/components/ui/toast';
 
 const emptyLocation: LocationInput = {
   label: '',
@@ -17,12 +20,18 @@ export function CustomerDetailsPage() {
   const queryClient = useQueryClient();
   const [showLocationForm, setShowLocationForm] = useState(false);
   const [location, setLocation] = useState(emptyLocation);
+  const [statusToConfirm, setStatusToConfirm] = useState<'ACTIVE' | 'INACTIVE' | null>(null);
+  const [discardLocationOpen, setDiscardLocationOpen] = useState(false);
+  const notify = useToast();
   const customer = useQuery({ queryKey: ['customer', id], queryFn: () => getCustomer(id) });
   const statusMutation = useMutation({
     mutationFn: (status: 'ACTIVE' | 'INACTIVE') => setCustomerStatus(id, status),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ['customer', id] });
       void queryClient.invalidateQueries({ queryKey: ['customers'] });
+      notify(
+        `Customer ${updated.status === 'ACTIVE' ? 'reactivated' : 'deactivated'} successfully.`,
+      );
     },
   });
   const locationMutation = useMutation({
@@ -31,8 +40,13 @@ export function CustomerDetailsPage() {
       setShowLocationForm(false);
       setLocation(emptyLocation);
       void queryClient.invalidateQueries({ queryKey: ['customer', id] });
+      notify('Service location added successfully.');
     },
   });
+  const locationDirty = useMemo(
+    () => JSON.stringify(location) !== JSON.stringify(emptyLocation),
+    [location],
+  );
   if (customer.isPending) return <div>Loading customer…</div>;
   if (customer.isError)
     return (
@@ -42,8 +56,15 @@ export function CustomerDetailsPage() {
   const primary = data.contacts?.find((contact) => contact.type === 'PRIMARY');
   const setField = (field: keyof LocationInput, value: string) =>
     setLocation((current) => ({ ...current, [field]: value }));
+  const closeLocationForm = () => {
+    if (locationDirty) setDiscardLocationOpen(true);
+    else setShowLocationForm(false);
+  };
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <UnsavedChangesGuard
+        isDirty={showLocationForm && locationDirty && !locationMutation.isSuccess}
+      />
       <Link className="text-sm text-blue-700 hover:underline" to="/customers">
         ← Customers
       </Link>
@@ -59,11 +80,18 @@ export function CustomerDetailsPage() {
         </div>
         <Button
           className="bg-slate-200 text-slate-800 hover:bg-slate-300"
-          onClick={() => statusMutation.mutate(data.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}
+          onClick={() => setStatusToConfirm(data.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}
           disabled={statusMutation.isPending}
         >
           {data.status === 'ACTIVE' ? 'Deactivate customer' : 'Reactivate customer'}
         </Button>
+        {statusMutation.isError && (
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            {statusMutation.error instanceof Error
+              ? statusMutation.error.message
+              : 'Unable to update the customer status. Please try again.'}
+          </p>
+        )}
       </div>
       <section className="grid gap-5 md:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -92,7 +120,10 @@ export function CustomerDetailsPage() {
               </p>
             </div>
             {data.status === 'ACTIVE' && (
-              <Button type="button" onClick={() => setShowLocationForm((open) => !open)}>
+              <Button
+                type="button"
+                onClick={() => (showLocationForm ? closeLocationForm() : setShowLocationForm(true))}
+              >
                 {showLocationForm ? 'Cancel' : 'Add location'}
               </Button>
             )}
@@ -130,9 +161,24 @@ export function CustomerDetailsPage() {
                 value={location.contactPhone}
                 onChange={(value) => setField('contactPhone', value)}
               />
+              <Button
+                type="button"
+                className="bg-slate-200 text-slate-800 hover:bg-slate-300"
+                onClick={closeLocationForm}
+                disabled={locationMutation.isPending}
+              >
+                Cancel
+              </Button>
               <Button type="submit" disabled={locationMutation.isPending}>
                 {locationMutation.isPending ? 'Saving…' : 'Save location'}
               </Button>
+              {locationMutation.isError && (
+                <p className="text-sm text-red-700" role="alert">
+                  {locationMutation.error instanceof Error
+                    ? locationMutation.error.message
+                    : 'Unable to add the service location. Please try again.'}
+                </p>
+              )}
             </form>
           )}
           <div className="mt-4 space-y-3">
@@ -148,6 +194,39 @@ export function CustomerDetailsPage() {
           </div>
         </div>
       </section>
+      {statusToConfirm && (
+        <ConfirmDialog
+          open
+          title={statusToConfirm === 'INACTIVE' ? 'Deactivate customer?' : 'Reactivate customer?'}
+          description={
+            statusToConfirm === 'INACTIVE'
+              ? `${data.name} will no longer be available for new service requests. Existing locations and service history will be preserved.`
+              : `${data.name} will become available for new service requests again.`
+          }
+          confirmLabel={
+            statusToConfirm === 'INACTIVE' ? 'Deactivate customer' : 'Reactivate customer'
+          }
+          pending={statusMutation.isPending}
+          onCancel={() => setStatusToConfirm(null)}
+          onConfirm={() => {
+            statusMutation.mutate(statusToConfirm, { onSettled: () => setStatusToConfirm(null) });
+          }}
+          tone={statusToConfirm === 'INACTIVE' ? 'danger' : 'primary'}
+        />
+      )}
+      <ConfirmDialog
+        open={discardLocationOpen}
+        title="Discard location changes?"
+        description="You have entered location details. If you close this form, those changes will be lost."
+        confirmLabel="Discard changes"
+        onCancel={() => setDiscardLocationOpen(false)}
+        onConfirm={() => {
+          setDiscardLocationOpen(false);
+          setLocation(emptyLocation);
+          setShowLocationForm(false);
+        }}
+        tone="danger"
+      />
     </div>
   );
 }

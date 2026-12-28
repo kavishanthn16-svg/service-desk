@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRequest, updateRequest, type Priority } from '@/lib/api';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
+import { UnsavedChangesGuard } from '@/components/UnsavedChangesGuard';
+import { useToast } from '@/components/ui/toast';
 
 const priorities: Priority[] = ['URGENT', 'NORMAL', 'LOW'];
 
@@ -12,6 +14,7 @@ export function RequestEditPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const { user } = useAuth();
+  const notify = useToast();
   const query = useQuery({ queryKey: ['request', id], queryFn: () => getRequest(id) });
   const [form, setForm] = useState({
     category: '',
@@ -24,6 +27,7 @@ export function RequestEditPage() {
     onSuccess: (data) => {
       client.setQueryData(['request', id], data);
       void client.invalidateQueries({ queryKey: ['requests'] });
+      notify('Request details updated successfully.');
       navigate(`/requests/${id}`);
     },
   });
@@ -52,6 +56,11 @@ export function RequestEditPage() {
     new Date(query.data.createdAt).getTime() +
       { URGENT: 4, NORMAL: 24, LOW: 72 }[form.priority] * 60 * 60 * 1000,
   );
+  const isDirty =
+    form.category !== (query.data.category ?? '') ||
+    form.title !== (query.data.title ?? '') ||
+    form.description !== (query.data.description ?? '') ||
+    form.priority !== query.data.priority;
   if (query.data.status !== 'NEW' && query.data.status !== 'TRIAGED') {
     return (
       <div className="rounded-lg bg-amber-50 p-5 text-amber-800">
@@ -61,6 +70,7 @@ export function RequestEditPage() {
   }
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <UnsavedChangesGuard isDirty={isDirty && !mutation.isSuccess} />
       <Link className="text-sm text-blue-700 hover:underline" to={`/requests/${id}`}>
         ← Request details
       </Link>
