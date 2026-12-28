@@ -24,6 +24,7 @@ test-results/
 artifacts/ui-review/
 artifacts/modern-ui/
 artifacts/alignment-review/
+artifacts/unique-ui/
 .nyc_output/
 
 # Logs and temporary files

@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
+import { AnimatedNumber, Reveal } from '@/components/ui/motion';
 import { getHealth, getRequests } from '@/lib/api';
 
 export function OverviewPage() {
@@ -32,7 +33,7 @@ export function OverviewPage() {
     <div className="ui-page">
       <section className="relative min-h-[205px] overflow-hidden rounded-[1.75rem] bg-[#0b4c93] px-6 py-7 text-white shadow-xl shadow-blue-900/10 sm:px-9 sm:py-9">
         <div
-          className="absolute inset-0 bg-[linear-gradient(90deg,rgb(8_52_105_/_0.94),rgb(13_86_165_/_0.75),rgb(12_72_137_/_0.18)),url('/images/dashboard-technician.png')] bg-cover bg-center"
+          className="image-enter absolute inset-0 bg-[linear-gradient(90deg,rgb(8_52_105_/_0.94),rgb(13_86_165_/_0.75),rgb(12_72_137_/_0.18)),url('/images/dashboard-technician.png')] bg-cover bg-center"
           aria-hidden="true"
         />
         <div className="relative max-w-xl">
@@ -65,7 +66,7 @@ export function OverviewPage() {
           </div>
         </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.15fr_1fr_1fr_1fr]">
+      <section className="ui-card grid overflow-hidden sm:grid-cols-2 xl:grid-cols-[1.15fr_1fr_1fr_1fr]">
         <SummaryCard
           label="Total requests"
           value={counts?.total}
@@ -95,7 +96,7 @@ export function OverviewPage() {
           href="/requests?overdue=true"
         />
       </section>
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(19rem,0.65fr)]">
+      <Reveal className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(19rem,0.65fr)]">
         <div className="ui-card overflow-hidden">
           <div className="flex items-center justify-between border-b border-[#eaf1f7] px-5 py-4">
             <div>
@@ -174,7 +175,7 @@ export function OverviewPage() {
             )}
           </div>
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }
@@ -201,14 +202,16 @@ function SummaryCard({
   return (
     <Link
       to={href}
-      className="ui-card group p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+      className="group border-r border-b border-[#dfeaf5] p-5 transition duration-200 hover:bg-blue-50/30 xl:last:border-r-0"
     >
       <div className="flex items-start justify-between">
         <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
         <span className="text-slate-300 transition group-hover:text-blue-500">↗</span>
       </div>
       <p className="mt-5 text-sm font-semibold text-[#52667a]">{label}</p>
-      <p className="mt-1 text-3xl font-bold tracking-tight text-[#102a43]">{value ?? '—'}</p>
+      <p className="mt-1 text-3xl font-bold tracking-tight text-[#102a43]">
+        <AnimatedNumber value={value} />
+      </p>
     </Link>
   );
 }

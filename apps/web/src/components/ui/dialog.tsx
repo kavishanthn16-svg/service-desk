@@ -60,7 +60,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        className="menu-enter relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -93,7 +93,7 @@ export function CustomerDetailsPage() {
           </p>
         )}
       </div>
-      <section className="grid items-start gap-5 md:grid-cols-[minmax(15rem,0.72fr)_minmax(0,1.28fr)]">
+      <section className="motion-reveal is-visible grid items-start gap-5 md:grid-cols-[minmax(15rem,0.72fr)_minmax(0,1.28fr)]">
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="font-semibold">Primary contact</h2>
           <dl className="mt-4 space-y-3 text-sm">

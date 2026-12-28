@@ -87,7 +87,7 @@ export function RequestFormPage() {
       )}
       <form
         onSubmit={submit}
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        className="motion-stagger space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
       >
         <label className="block text-sm font-medium">
           Customer
