@@ -44,8 +44,8 @@ export function AppShell({ children }: AppShellProps) {
     }
   }
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
-      <header className="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 shadow-[0_1px_12px_rgb(15_23_42_/_0.04)] backdrop-blur lg:px-8">
+    <div className="min-h-screen bg-[#f5f9ff] text-[#102a43]">
+      <header className="sticky top-0 z-30 flex h-[4.75rem] items-center justify-between border-b border-[#dfeaf5] bg-white/90 px-4 shadow-[0_4px_20px_rgb(16_42_67_/_0.04)] backdrop-blur-xl lg:px-8">
         <div className="flex items-center gap-3">
           <button
             className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
@@ -54,11 +54,13 @@ export function AppShell({ children }: AppShellProps) {
           >
             <Menu size={20} />
           </button>
-          <div className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/25">
+          <div className="flex items-center gap-2 font-bold tracking-tight text-[#102a43]">
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
               <Activity size={18} />
             </span>
-            <span>ServiceDesk</span>
+            <span>
+              Service<span className="text-blue-600">Desk</span>
+            </span>
           </div>
         </div>
         <div className="flex items-center gap-3 text-sm text-slate-500">
@@ -72,7 +74,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="relative">
             <button
               onClick={() => setAccountOpen((current) => !current)}
-              className="grid h-9 w-9 place-items-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 ring-4 ring-slate-50"
+              className="grid h-10 w-10 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white ring-4 ring-blue-50"
               aria-label="Sign out"
               aria-expanded={accountOpen}
             >
@@ -110,7 +112,7 @@ export function AppShell({ children }: AppShellProps) {
           />
         )}
         <aside
-          className={`${open ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-[4.5rem] left-0 z-20 w-72 border-r border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-900/5 transition-transform lg:static lg:translate-x-0 lg:shadow-none`}
+          className={`${open ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-[4.75rem] left-0 z-20 w-72 border-r border-[#dfeaf5] bg-white p-5 shadow-xl shadow-slate-900/5 transition-transform lg:static lg:translate-x-0 lg:shadow-none`}
         >
           <div className="mb-4 flex justify-end lg:hidden">
             <button aria-label="Close navigation" onClick={() => setOpen(false)}>
@@ -138,7 +140,7 @@ export function AppShell({ children }: AppShellProps) {
                 <Link
                   key={label}
                   to={href}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${current ? 'bg-blue-50 text-blue-700 shadow-sm shadow-blue-100' : 'text-slate-600 hover:bg-slate-50'}`}
+                  className={`group flex items-center gap-3 rounded-xl border-l-2 px-3 py-3 text-sm font-semibold transition ${current ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm shadow-blue-100' : 'border-transparent text-[#52667a] hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700'}`}
                   onClick={() => setOpen(false)}
                 >
                   <Icon size={18} />
