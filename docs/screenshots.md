@@ -1,6 +1,6 @@
 # Application screenshots
 
-These selected screenshots were captured from the local Stage 15 browser review with fictional seed data. They are submission evidence, not product mockups.
+These selected screenshots were captured from the local Stage 19 browser review with fictional seed data. They are submission evidence, not product mockups.
 
 | Screenshot                                             | Description                                          |
 | ------------------------------------------------------ | ---------------------------------------------------- |
