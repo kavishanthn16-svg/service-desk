@@ -65,7 +65,7 @@ export function OverviewPage() {
           </div>
         </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.15fr_1fr_1fr_1fr]">
         <SummaryCard
           label="Total requests"
           value={counts?.total}
@@ -95,7 +95,7 @@ export function OverviewPage() {
           href="/requests?overdue=true"
         />
       </section>
-      <section className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(19rem,0.65fr)]">
         <div className="ui-card overflow-hidden">
           <div className="flex items-center justify-between border-b border-[#eaf1f7] px-5 py-4">
             <div>

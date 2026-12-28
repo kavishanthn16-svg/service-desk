@@ -69,7 +69,7 @@ export function RequestEditPage() {
     );
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <UnsavedChangesGuard isDirty={isDirty && !mutation.isSuccess} />
       <Link className="text-sm text-blue-700 hover:underline" to={`/requests/${id}`}>
         ← Request details
@@ -79,7 +79,7 @@ export function RequestEditPage() {
         <h1 className="mt-2 text-3xl font-semibold">Edit request</h1>
       </div>
       <form
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
         onSubmit={(event) => {
           event.preventDefault();
           mutation.mutate();

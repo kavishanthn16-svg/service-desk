@@ -64,8 +64,8 @@ export function LoginPage() {
         </div>
         <p className="relative text-sm text-blue-100/60">Secure staff access · ServiceDesk</p>
       </section>
-      <section className="flex items-center justify-center bg-[#f5f9ff] p-5 sm:p-10 lg:p-16">
-        <div className="w-full max-w-md">
+      <section className="flex items-center justify-center bg-[#f5f9ff] p-5 sm:p-10 lg:px-16 xl:px-24">
+        <div className="w-full max-w-[28rem]">
           <div className="mb-10 lg:hidden">
             <div className="flex items-center gap-3 text-lg font-bold text-[#102a43]">
               <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-600 text-white">

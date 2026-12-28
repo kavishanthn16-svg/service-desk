@@ -112,7 +112,7 @@ export function AppShell({ children }: AppShellProps) {
           />
         )}
         <aside
-          className={`${open ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-[4.75rem] left-0 z-20 w-72 border-r border-[#dfeaf5] bg-white p-5 shadow-xl shadow-slate-900/5 transition-transform lg:static lg:translate-x-0 lg:shadow-none`}
+          className={`${open ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-[4.75rem] left-0 z-20 w-72 border-r border-[#dfeaf5] bg-white p-4 shadow-xl shadow-slate-900/5 transition-transform lg:static lg:w-64 lg:translate-x-0 lg:shadow-none`}
         >
           <div className="mb-4 flex justify-end lg:hidden">
             <button aria-label="Close navigation" onClick={() => setOpen(false)}>
